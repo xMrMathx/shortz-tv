@@ -2068079,11 +2068079,11 @@ window.SHORTZ_CATALOG = [
   "id": "stv-77556",
   "title": "DIESEL",
   "genre": "Zombie",
-  "eps": "5 eps",
-  "desc": "The world has ended, the supplies are running out, and the only way out is a road full of zombies. Alex survived the first days of the apocalypse locked inside his home; now his supplies are gone, and he has to drive the island's back roads to reach the port on the far side of the island, where escape may still be possible. Indie post-apocalyptic zombie survival web series — a road movie where everything depends on a car and a tank of diesel. Episodes 1–3 out now. New episodes every Friday.",
+  "eps": "6 eps",
+  "desc": "The world has ended, the supplies are running out, and the only way out is a road full of zombies. Alex survived the first days of the apocalypse locked inside his home; now his supplies are gone, and he has to drive the island's back roads to reach the port on the far side of the island, where escape may still be possible. Indie post-apocalyptic zombie survival web series — a road movie where everything depends on a car and a tank of diesel. All 6 episodes of Season 1 out now.",
   "url": "https://www.youtube.com/watch?v=wFY2bAqUoJk",
   "source_channel": "DIESEL Web Series",
-  "rights_basis": "Creators' official channel (@Dieselwebseries) — Episodes 1–2 gate-passed 2026-10-30; Episode 3 gate-passed 2026-11-06 (embeddable, public, not age-restricted, not live/upcoming). Teaser + trailer included.",
+  "rights_basis": "Creators' official channel (@Dieselwebseries) — Episodes 1–2 gate-passed 2026-10-30; Episode 3 gate-passed 2026-11-06; Episodes 4–6 gate-passed 2026-11-28 (embeddable, public, not age-restricted). Teaser + trailer removed from episode list — not episodes.",
   "verified": true,
   "dateAdded": "2026-10-30",
   "ai_made": false,
@@ -2068114,22 +2068114,30 @@ window.SHORTZ_CATALOG = [
    },
    {
     "n": 4,
-    "title": "Official Teaser",
-    "url": "https://www.youtube.com/watch?v=VeK-2uJSVCw",
-    "video_id": "VeK-2uJSVCw",
+    "title": "Backtrack",
+    "url": "https://www.youtube.com/watch?v=r1bBe_4nREA",
+    "video_id": "r1bBe_4nREA",
     "platform": "youtube",
     "verified": true
    },
    {
     "n": 5,
-    "title": "Official Trailer",
-    "url": "https://www.youtube.com/watch?v=eRuAhbJE1X4",
-    "video_id": "eRuAhbJE1X4",
+    "title": "Right Turn",
+    "url": "https://www.youtube.com/watch?v=ATZDCGVLjxs",
+    "video_id": "ATZDCGVLjxs",
+    "platform": "youtube",
+    "verified": true
+   },
+   {
+    "n": 6,
+    "title": "Quiet Steps",
+    "url": "https://www.youtube.com/watch?v=oTWBat0SJBo",
+    "video_id": "oTWBat0SJBo",
     "platform": "youtube",
     "verified": true
    }
   ],
-  "episodes_note": "Season 1 in progress (6 episodes planned): Episodes 1–3 out now — new episodes every Friday. Official teaser, then official trailer, last."
+  "episodes_note": "Season 1 complete — all 6 episodes out now."
  },
  {
   "id": "stv-77557",
