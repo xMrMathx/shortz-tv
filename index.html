@@ -2565,7 +2565,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1795919726"></script>
+<script src="catalog-boot.js?v=1795975545"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2576,7 +2576,7 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1795919726";
+window.__SZ_BUILD = "1795975545";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
@@ -6130,7 +6130,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1795919726";
+const BUILD="1795975545";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -7992,45 +7992,65 @@ function cfSyncCounts(){
       cfOpenFromCard(card,t);
     }
   });
-  /* HOVER-TO-PLAY (his order 2026-11-28): on a hover-capable pointer
-     (Xbox Edge cursor, desktop mouse) moving over a card plays THAT
-     card — the right-hand card in the 2-up grid finally plays instead
-     of only the centered/left one. The hovered card wins while the
-     cursor sits on it; leaving every card hands the room back to the
-     centered card via cfRecompute. A 150ms settle delay keeps a fast
-     sweep across cards from mounting an iframe per card. Touch never
-     gets this path: matchMedia("(hover: hover)") is false on phones,
-     so tap/scroll behavior is exactly as before. */
-  if(window.matchMedia&&window.matchMedia("(hover: hover)").matches){
-    vh.addEventListener("mouseover",e=>{
-      if(e.pointerType&&e.pointerType!=="mouse")return;
-      const card=e.target&&e.target.closest?e.target.closest(".cfcard"):null;
-      if(!card||!vh.contains(card))return;
-      if(homeMode!=="cards"||curView!=="home")return;
-      if(cfHoverCard===card)return;
-      cfHoverCard=card;
-      clearTimeout(cfHoverTimer);
-      cfHoverTimer=setTimeout(()=>{
-        if(cfHoverCard!==card||!card.isConnected)return;
-        if(!card.matches(":hover")){ cfHoverCard=null; return; }
-        try{ cfRecompute(); }catch(err){}
-      },150);
-    });
-    vh.addEventListener("mouseout",e=>{
-      if(e.pointerType&&e.pointerType!=="mouse")return;
-      const card=e.target&&e.target.closest?e.target.closest(".cfcard"):null;
-      if(!card||cfHoverCard!==card)return;
-      if(e.relatedTarget&&card.contains(e.relatedTarget))return; // still inside this card
-      clearTimeout(cfHoverTimer);
-      cfHoverCard=null;
-      /* moving onto another card: its mouseover owns the next play.
-         Only when the cursor left every card does the centered card
-         take the room back. */
-      if(!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(".cfcard"))){
-        try{ cfRecompute(); }catch(err){}
-      }
-    });
-  }
+  /* HOVER-TO-PLAY (his order 2026-11-28; gate fixed 2026-11-29): on a
+     hover-capable pointer (Xbox Edge cursor, desktop mouse) moving over
+     a card plays THAT card — the right-hand card in the 2-up grid
+     finally plays instead of only the centered/left one. The hovered
+     card wins while the cursor sits on it; leaving every card hands the
+     room back to the centered card via cfRecompute. A 150ms settle
+     delay keeps a fast sweep across cards from mounting an iframe per
+     card.
+     WHY THE GATE IS THE EVENT, NOT matchMedia: the first version only
+     installed these handlers when matchMedia("(hover: hover)") matched.
+     Xbox Edge reports hover:none for its gamepad-driven free cursor —
+     Chromium sees no mouse and no touch digitizer, so the primary
+     pointer is "none" — and the handlers never installed, so hovering
+     did nothing on his Xbox even though that cursor dispatches real
+     mouse events and :hover matches under it. So the handlers install
+     always now, and touch stays out by the EVENT: a tap's
+     compatibility mouseover carries sourceCapabilities.firesTouchEvents
+     =true and is skipped (Chromium-only API; every browser this app
+     runs on — Xbox Edge, Chrome, the APK WebView — is Chromium). A
+     real mouse and the Xbox cursor carry firesTouchEvents=false (or no
+     sourceCapabilities at all on synthetic events) and pass.
+     pointerover is a second door for cursors that speak PointerEvents
+     (a USB mouse on the Xbox, desktop): only pointerType "mouse"
+     enters; "touch" never does. */
+  const cfHoverFromTouch=e=>{ try{ const sc=e.sourceCapabilities; return !!(sc&&sc.firesTouchEvents); }catch(err){ return false; } };
+  const cfHoverOn=e=>{
+    if(e.pointerType&&e.pointerType!=="mouse")return;
+    if(cfHoverFromTouch(e))return;
+    const card=e.target&&e.target.closest?e.target.closest(".cfcard"):null;
+    if(!card||!vh.contains(card))return;
+    if(homeMode!=="cards"||curView!=="home")return;
+    if(cfHoverCard===card)return;
+    cfHoverCard=card;
+    clearTimeout(cfHoverTimer);
+    cfHoverTimer=setTimeout(()=>{
+      if(cfHoverCard!==card||!card.isConnected)return;
+      if(!card.matches(":hover")){ cfHoverCard=null; return; }
+      try{ cfRecompute(); }catch(err){}
+    },150);
+  };
+  const cfHoverOff=e=>{
+    if(e.pointerType&&e.pointerType!=="mouse")return;
+    if(cfHoverFromTouch(e))return;
+    const card=e.target&&e.target.closest?e.target.closest(".cfcard"):null;
+    if(!card||cfHoverCard!==card)return;
+    if(e.relatedTarget&&card.contains(e.relatedTarget))return; // still inside this card
+    clearTimeout(cfHoverTimer);
+    cfHoverCard=null;
+    /* moving onto another card: its mouseover owns the next play.
+       Only when the cursor left every card does the centered card
+       take the room back. */
+    if(!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(".cfcard"))){
+      try{ cfRecompute(); }catch(err){}
+    }
+  };
+  vh.addEventListener("mouseover",cfHoverOn);
+  vh.addEventListener("mouseout",cfHoverOff);
+  vh.addEventListener("pointerover",e=>{ if(e.pointerType==="mouse")cfHoverOn(e); });
+  vh.addEventListener("pointerout",e=>{ if(e.pointerType==="mouse")cfHoverOff(e); });
   document.addEventListener("visibilitychange",()=>{ if(document.hidden)cfStopPreview(); else cfRecompute(); });
   window.addEventListener("resize",()=>{ if(homeMode==="cards")cfRecompute(); });
 })();
@@ -10355,10 +10375,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1795919726"></script>
+<script src="js/folders.js?v=1795975545"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1795919726"></script>
+<script src="js/guide.js?v=1795975545"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11172,10 +11192,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1795919726"></script>
-<script src="js/shortz-live.js?v=1795919726"></script>
-<script src="js/games.js?v=1795919726"></script>
-<script src="js/podcasts.js?v=1795919726"></script>
+<script src="js/streaming.js?v=1795975545"></script>
+<script src="js/shortz-live.js?v=1795975545"></script>
+<script src="js/games.js?v=1795975545"></script>
+<script src="js/podcasts.js?v=1795975545"></script>
 <script>
 
 
@@ -11695,7 +11715,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1795919726"></script>
+<script src="js/swipe.js?v=1795975545"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -13945,8 +13965,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1795919726"></script>
-<script src="js/agent.js?v=1795919726"></script>
+<script src="js/live-sports.js?v=1795975545"></script>
+<script src="js/agent.js?v=1795975545"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a
