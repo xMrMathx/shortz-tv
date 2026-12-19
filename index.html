@@ -2512,7 +2512,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1797658385"></script>
+<script src="catalog-boot.js?v=1797708646"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2523,7 +2523,7 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1797658385";
+window.__SZ_BUILD = "1797708646";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
@@ -3009,43 +3009,68 @@ const byId = id => IDX.byId.get(id);
    No new RTDB rules needed — presence/$roomId/$uid is already writable/readable
    by any authed user. Entries auto-remove on disconnect; stale ones (>3 min)
    are filtered client-side. */
-const Presence={uid:null,db:null,_hb:null,_started:false,_unwatch:null,
+const Presence={uid:null,db:null,_hb:null,_starting:null,_unwatch:null,
   async start(){
-    if(this._started||!FIREBASE_READY||!window.firebase)return; this._started=true;
-    try{
-      if(!Live.app){try{firebase.initializeApp(FIREBASE_CONFIG);}catch(e){} Live.app=firebase.app();}
-      const auth=firebase.auth(), db=firebase.database();
-      // shared identity discipline: adopt the existing session as-is (a
-      // real account stays itself in presence); anonymous only as the
-      // settled last resort for a true guest — never an eviction.
-      const user=await authEnsureUser(auth,{anon:true});
-      if(!user){ this._started=false; return; }
-      this.uid=user.uid; this.db=db;
-      const prof=store.get("profile",null);
-      const name=(((prof&&prof.name)||store.get("live_name","")||"Someone")+"").slice(0,40);
-      const dev=(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||""))?"📱":"🖥️";
-      const ref=db.ref("presence/site/"+this.uid);
-      const beat=()=>{try{ref.set({name:name,ts:Date.now(),tab:String(curView||"home"),dev:dev});}catch(e){}};
-      await beat();
-      try{ref.onDisconnect().remove();}catch(e){}
-      clearInterval(this._hb); this._hb=setInterval(beat,60000);
-    }catch(e){}
+    if(this.db&&this.uid)return true;
+    if(this._starting)return this._starting;
+    this._starting=(async()=>{
+      try{
+        if(!FIREBASE_READY||!window.firebase)return false;
+        if(!Live.app){try{firebase.initializeApp(FIREBASE_CONFIG);}catch(e){} Live.app=firebase.app();}
+        const auth=firebase.auth(), db=firebase.database();
+        // shared identity discipline: adopt the existing session as-is (a
+        // real account stays itself in presence); anonymous only as the
+        // settled last resort for a true guest — never an eviction.
+        let user=await authEnsureUser(auth,{anon:true});
+        // Stamped-but-sessionless dead end (same heal likes uses): an
+        // account stamp with no live session made authEnsureUser return
+        // null forever, so Live visitors sat on "Checking…" and never
+        // painted. The heal only mints after auth settles signed-out,
+        // with no sign-in gate open and no Google handoff pending.
+        if(!user&&typeof likesHealSession==="function")user=await likesHealSession(auth);
+        if(!user)return false;
+        this.uid=user.uid; this.db=db;
+        const prof=store.get("profile",null);
+        const name=(((prof&&prof.name)||store.get("live_name","")||"Someone")+"").slice(0,40);
+        const dev=(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||""))?"📱":"🖥️";
+        const ref=db.ref("presence/site/"+this.uid);
+        const beat=()=>{try{return ref.set({name:name,ts:Date.now(),tab:String(curView||"home"),dev:dev}).catch(()=>{});}catch(e){return Promise.resolve();}};
+        await beat();
+        try{ref.onDisconnect().remove();}catch(e){}
+        clearInterval(this._hb); this._hb=setInterval(beat,60000);
+        return true;
+      }catch(e){ return false; }
+      finally{ this._starting=null; }
+    })();
+    return this._starting;
   },
   watch(cb){
+    let dead=false, un=null, tries=0;
     const attach=()=>{
       const ref=this.db.ref("presence/site");
       const h=snap=>{
         const now=Date.now(), out=[];
         snap.forEach(ch=>{const v=ch.val()||{}; if(now-(v.ts||0)<180000) out.push({uid:ch.key,name:v.name||"Someone",tab:v.tab||"home",dev:v.dev||"📱",ago:now-(v.ts||0),self:ch.key===this.uid});});
         out.sort((a,b)=>(b.self?1:0)-(a.self?1:0)||a.ago-b.ago);
-        try{cb(out);}catch(e){}
+        if(!dead)try{cb(out);}catch(e){}
       };
-      ref.on("value",h);
+      // a denied/failed read must paint an honest state, never hang on
+      // "Checking…" (the old code had no error callback at all)
+      ref.on("value",h,()=>{ if(!dead)try{cb(null);}catch(e){} });
       return ()=>{try{ref.off("value",h);}catch(e){}};
     };
-    if(this.db&&this.uid) return attach();
-    this.start().then(()=>{ if(this.db&&this.uid){ if(this._unwatch)try{this._unwatch();}catch(e){} this._unwatch=attach(); } });
-    return ()=>{};
+    const tryStart=async()=>{
+      if(dead)return;
+      const ok=await this.start();
+      if(dead)return;
+      if(ok&&this.db&&this.uid){ un=attach(); return; }
+      // Firebase SDK is deferred and auth can settle late — retry a
+      // bounded number of times, then report instead of checking forever
+      if(++tries<8){ setTimeout(tryStart,1500); return; }
+      try{cb(null);}catch(e){}
+    };
+    if(this.db&&this.uid) un=attach(); else tryStart();
+    return ()=>{ dead=true; if(un)try{un();}catch(e){} };
   }
 };
 function paintLiveVisitors(){
@@ -3053,7 +3078,9 @@ function paintLiveVisitors(){
   const tabName=t=>({home:"Home",browse:"Discovery",live:"Live",streaming:"Streaming",manga:"Manga",profile:"Profile",detail:"a show"}[t]||t);
   if(Presence._unwatch)try{Presence._unwatch();}catch(e){}
   Presence._unwatch=Presence.watch(list=>{
-    const nn=$("#liveVisN"); if(nn)nn.textContent=list.length?`(${list.length} online)`:"";
+    const nn=$("#liveVisN");
+    if(!list){ if(nn)nn.textContent=""; box.innerHTML=`<div style="color:var(--mut);font-size:13px">Couldn't check right now — reopen Profile to retry.</div>`; return; }
+    if(nn)nn.textContent=list.length?`(${list.length} online)`:"";
     if(!list.length){box.innerHTML=`<div style="color:var(--mut);font-size:13px">Nobody on right now.</div>`;return;}
     box.innerHTML=list.map(v=>{
       const ago=v.ago<45000?"just now":Math.round(v.ago/60000)+"m ago";
@@ -6077,7 +6104,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1797658385";
+const BUILD="1797708646";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -10447,10 +10474,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1797658385"></script>
+<script src="js/folders.js?v=1797708646"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1797658385"></script>
+<script src="js/guide.js?v=1797708646"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11264,10 +11291,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1797658385"></script>
-<script src="js/shortz-live.js?v=1797658385"></script>
-<script src="js/games.js?v=1797658385"></script>
-<script src="js/podcasts.js?v=1797658385"></script>
+<script src="js/streaming.js?v=1797708646"></script>
+<script src="js/shortz-live.js?v=1797708646"></script>
+<script src="js/games.js?v=1797708646"></script>
+<script src="js/podcasts.js?v=1797708646"></script>
 <script>
 
 
@@ -11787,7 +11814,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1797658385"></script>
+<script src="js/swipe.js?v=1797708646"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -14037,8 +14064,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1797658385"></script>
-<script src="js/agent.js?v=1797658385"></script>
+<script src="js/live-sports.js?v=1797708646"></script>
+<script src="js/agent.js?v=1797708646"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a
