@@ -2221,6 +2221,12 @@ try{
   // saw no intro at all). The reload-loop guard (svFreshRL) is untouched.
   let _skipSplash=false;
   try{ _skipSplash=!!sessionStorage.getItem("svIntroShown"); }catch(e){}
+  // MAINTENANCE 2026-12-18 (his Dec 4 report: intro replays whenever it
+  // wants): sessionStorage dies whenever Android reclaims the WebView
+  // process, and the shell cold-boots on return — so the intro replayed
+  // mid-session at random. A localStorage timestamp survives reclaim:
+  // intro at most once per 4 hours, true cold launches still get it.
+  try{ const _ia=parseInt(localStorage.getItem("svIntroAt")||"0",10); if(_ia&&Date.now()-_ia<4*60*60*1000)_skipSplash=true; }catch(e){}
   window.__svIntroPlayed=false;
   if(_skipSplash){
     const _s=document.getElementById("splash");if(_s)_s.remove();
@@ -2246,7 +2252,7 @@ try{
   const once=()=>{
     // web browsers block sound until the first tap — the sting still fires on that
     // first tap even if the 3s splash already faded (within 15s of boot)
-    if(Date.now()-bootT<15000)play(); else cleanup();
+    if(Date.now()-bootT<3200&&document.getElementById("splash"))play(); else cleanup(); // sting belongs to the splash only — never over content on a later tap (2026-12-18)
   };
   document.addEventListener("touchstart",once,{passive:true});
   document.addEventListener("click",once);
@@ -2260,83 +2266,14 @@ try{
   if(window.matchMedia&&matchMedia("(min-width:1024px)").matches){
     document.querySelectorAll(".splashReel").forEach(r=>{r.innerHTML+=r.innerHTML;});
   }
-  setTimeout(()=>{const s=document.getElementById("splash");if(s)s.remove();try{ sessionStorage.setItem("svIntroShown","1"); }catch(e){}},3150);
+  setTimeout(()=>{const s=document.getElementById("splash");if(s)s.remove();try{ sessionStorage.setItem("svIntroShown","1"); }catch(e){} try{ localStorage.setItem("svIntroAt",String(Date.now())); }catch(e){}},3150);
   } // end else (skip splash only when the intro already played this session)
 }catch(e){}
 </script>
 <script>
-// Auto-update: check version.json with no-cache; reload if a newer build is live.
-// This enforces the no-cache law — viewers never clear data, the page updates itself.
-// LAW: never cut off active playback — only reload when nothing is playing and the user is idle.
-(function(){
-  var CHECK_MS = 60000;
-  var pendingUpdate = false;
-  // track last user interaction
-  var lastTouch = Date.now();
-  ["touchstart","mousedown","keydown","scroll"].forEach(function(ev){
-    window.addEventListener(ev, function(){ lastTouch = Date.now(); }, {passive:true});
-  });
-  function playbackActive(){
-    try{
-      // home feed: a video is loaded and not paused
-      if(typeof curSlide==="function"&&typeof curView!=="undefined"&&curView==="home"){
-        var s=curSlide();
-        if(s&&s._vid&&!s._paused)return true;
-      }
-      // tv guide preview playing
-      var pv=document.getElementById("tgPreviewBox");
-      if(pv&&pv._tid)return true;
-      // any html5 video playing
-      var vs=document.querySelectorAll("video");
-      for(var i=0;i<vs.length;i++){ if(!vs[i].paused&&!vs[i].ended)return true; }
-      // streaming tab live
-      if(typeof curView!=="undefined"&&curView==="streaming")return true;
-      // manga reader open
-      if(typeof Manga!=="undefined"&&Manga.readerOpen)return true;
-    }catch(e){}
-    return false;
-  }
-  function safeToReload(){
-    if(window.__csUploading)return false; /* Creator Space upload in flight — a reload would kill it */
-    if(window.__palOpen)return false; /* Scout Pal card open — never reload out from under him */
-    if(playbackActive())return false;
-    if(Date.now()-lastTouch<3*60*1000)return false; // user active in last 3 min
-    return true;
-  }
-  // Funnel through STALE-BUILD GUARD v2's safe applier (resolved at call time —
-  // these paths only fire on intervals, long after the whole page parsed). It
-  // holds the reload while ANY media plays (incl. the sports reel this guard
-  // can't see) and reloads via the ?fresh= URL so the intro never replays.
-  // A bare location.reload() here was the mid-video intro-restart bug.
-  function requestSafeReload(){
-    if(typeof window.__requestFreshReload==="function"){ window.__requestFreshReload(); return; }
-    pendingUpdate = true; // v2 applier missing: hold, never bare-reload mid-watch
-  }
-  function check(){
-    fetch('version.json?t='+Date.now(), {cache:'no-cache'})
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(v){
-        if(!v || !v.v) return;
-        var mine = window.__SHORTZ_BUILD || null;
-        if(mine && mine !== v.v){
-          if(safeToReload()){ requestSafeReload(); }
-          else{ pendingUpdate = true; } // wait until safe
-        } else if(!mine){
-          window.__SHORTZ_BUILD = v.v;
-        }
-      }).catch(function(){});
-  }
-  // if an update is pending, apply it the moment playback stops and user is idle
-  setInterval(function(){
-    if(pendingUpdate&&safeToReload()){ requestSafeReload(); }
-  }, 30000);
-  // Stamp this build's version as early as possible
-  fetch('version.json?t='+Date.now(), {cache:'no-cache'})
-    .then(function(r){ return r.ok ? r.json() : null; })
-    .then(function(v){ if(v && v.v && !window.__SHORTZ_BUILD) window.__SHORTZ_BUILD = v.v; })
-    .catch(function(){});
-  setInterval(check, CHECK_MS);
-})();
+// Legacy version.json auto-update guard removed 2026-12-18: it stamped itself
+// with the live build (never detected staleness) and bypassed the v2 target
+// latch. STALE-BUILD GUARD v2 below is the one guard.
 </script>
 <div id="ptr"><img class="ptr-mascot" src="mascot-avatar.png" alt=""></div>
 <button id="rotexit" aria-label="Exit rotate" onclick="toggleRotate()">✕</button>
@@ -2575,7 +2512,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1796439531"></script>
+<script src="catalog-boot.js?v=1797658385"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2586,7 +2523,7 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1796439531";
+window.__SZ_BUILD = "1797658385";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
@@ -6140,7 +6077,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1796439531";
+const BUILD="1797658385";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -6250,6 +6187,9 @@ function _armFreshWatcher(){
    version.json guard, the service-worker healer): hold while anything plays,
    reload via the ?fresh= URL (intro skipped) when clear. Never a bare reload. */
 window.__requestFreshReload=function(){
+  // INTRO GUARD for direct callers too (2026-12-18): SW controllerchange
+  // bypassed _runFreshCheck's splash defer and reloaded mid-intro.
+  if(document.getElementById("splash")){ setTimeout(()=>{ try{window.__requestFreshReload();}catch(e){} },3400); return false; }
   if(_videoPlaying()){
     // Hold SILENTLY — no toast, no badge: the watcher applies the update
     // at the first natural break and the user never hears about it.
@@ -6843,7 +6783,12 @@ function ensureYT(cb){
   if(window._ytLoading)return;
   window._ytLoading=true;
   window.onYouTubeIframeAPIReady=()=>{(window._ytQ||[]).forEach(f=>{try{f()}catch(e){}});window._ytQ=[]};
-  const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.head.appendChild(sc);
+  const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";
+  // Failure recovery (2026-12-18): a blocked/failed API load left
+  // _ytLoading stuck true forever and cfPlayer never materialized.
+  sc.onerror=()=>{ window._ytLoading=false; };
+  setTimeout(()=>{ if(window._ytLoading&&!(window.YT&&YT.Player))window._ytLoading=false; },10000);
+  document.head.appendChild(sc);
 }
 /* idle warm (player speed): fetch the YouTube API while the app sits
    idle, so the first tap never pays the script load. */
@@ -7373,7 +7318,12 @@ function cfActivate(card){
        background. Multi-episode titles keep the defer — their stand-in
        is only a representative video, never a proven episode 1. */
     if(!(t._cfEp&&t._cfEp.url)&&epsN(t)<=1&&cfEpUrl(t)){ ensureEps(t); }
-    else { ensureEps(t).then(()=>{ if(card.isConnected && cfActive!==card) cfActivate(card); }); return; }
+    else { ensureEps(t).then(()=>{ if(!card.isConnected||cfActive===card)return;
+      // Late pack must not steal activation back to a card already
+      // scrolled past (2026-12-18): only if still near viewport center,
+      // or nothing is playing, or a present lock owns this card.
+      let near=false; try{ const r=card.getBoundingClientRect(); near=Math.abs((r.top+r.height/2)-window.innerHeight/2)<window.innerHeight*0.6; }catch(e){}
+      if(near||!cfActive||(cfPresentLock&&cfPresentLock.card===card))cfActivate(card); }); return; }
   }
   cfStopPreview();
   const media=card.querySelector("[data-cf-media]"); if(!media)return;
@@ -7735,6 +7685,10 @@ function cfRecompute(){
       _cfWin=!!best;
     }
   }
+  // Window-walk hole (2026-12-18): a fling landing >12 cards away found a
+  // visible window-edge card, so no full scan ran and activation stuck on
+  // the wrong card. If the window's best is far from center, scan all.
+  if(_cfWin&&bestD>window.innerHeight*0.6)_cfWin=false;
   if(!_cfWin){ best=null; bestD=1e18; _cfAll.forEach(_cfScan); }
   /* PRESENT LOCK (Brain audit 2026-10-15): while a present is landing,
      the geometrically centered card may not steal activation — the
@@ -8251,7 +8205,11 @@ function ensureEps(t){
   if(t._epsPromise) return t._epsPromise;
   const p = t.p || 0;
   if(!_packPromises.has(p)){
-    _packPromises.set(p, fetch("episodes/pack-" + p + ".json?v=" + BUILD).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+    // 8s timeout (2026-12-18): a hung pack fetch deferred activation
+    // forever — same video kept playing after scroll. On timeout the
+    // pack promise clears so the next open retries.
+    const _fetchPack = fetch("episodes/pack-" + p + ".json?v=" + BUILD).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    _packPromises.set(p, Promise.race([_fetchPack, new Promise(res => setTimeout(() => { _packPromises.delete(p); res({}); }, 8000))]));
   }
   t._epsPromise = _packPromises.get(p).then(pack => { _applyPack(pack); if(!t._epsReady)t._epsReady=true; t._epsPromise = null; return t; });
   return t._epsPromise;
@@ -10489,10 +10447,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1796439531"></script>
+<script src="js/folders.js?v=1797658385"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1796439531"></script>
+<script src="js/guide.js?v=1797658385"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11306,10 +11264,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1796439531"></script>
-<script src="js/shortz-live.js?v=1796439531"></script>
-<script src="js/games.js?v=1796439531"></script>
-<script src="js/podcasts.js?v=1796439531"></script>
+<script src="js/streaming.js?v=1797658385"></script>
+<script src="js/shortz-live.js?v=1797658385"></script>
+<script src="js/games.js?v=1797658385"></script>
+<script src="js/podcasts.js?v=1797658385"></script>
 <script>
 
 
@@ -11829,7 +11787,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1796439531"></script>
+<script src="js/swipe.js?v=1797658385"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -14079,8 +14037,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1796439531"></script>
-<script src="js/agent.js?v=1796439531"></script>
+<script src="js/live-sports.js?v=1797658385"></script>
+<script src="js/agent.js?v=1797658385"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a
