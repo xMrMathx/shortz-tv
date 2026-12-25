@@ -180,6 +180,9 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 #cfeedInner{max-width:640px;margin:0 auto;padding:12px 12px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 body.feedfull #cfeedInner{padding-top:calc(66px + env(safe-area-inset-top))}
 .cfcard{background:#101013;border:1px solid #232328;border-radius:16px;overflow:hidden;flex:none}
+/* PERF: home-feed cards far offscreen skip layout/paint until near the viewport */
+#cfeed .cfcard{content-visibility:auto;contain-intrinsic-size:auto 400px}
+.award-item,.top10-item{content-visibility:auto;contain-intrinsic-size:160px 270px}
 .cfcard.playing{border-color:rgba(255,255,255,.16);box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .cfmedia{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer;overflow:hidden}
 .cfmedia .cfart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:3}
@@ -932,6 +935,9 @@ body.ev-moving #views.evtrack *{animation-play-state:paused!important} /* infini
    sliding backdrop every frame and the live-pulse stops repainting
    (brain audit round 2 #4/#7) */
 body.swiping #topbar,body.swiping #tabbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* PERF: backdrop blur over scrolling posters repaints every frame on a low-end GPU;
+   the bars are near-opaque already, so drop the blur only while actually scrolling */
+body.sz-scrolling #topbar,body.sz-scrolling #tabbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.swiping .avwrap.live .avatar{animation:none!important}
 /* EVERYTHING TOGGLE: persistent floating button — ALWAYS on screen, even when the HUD
    is hidden. Tap to enter ev-mode (swipe between sections); tap again to exit and stay
@@ -2512,7 +2518,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1797708646"></script>
+<script src="catalog-boot.js?v=1798162063"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2523,10 +2529,11 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1797708646";
+window.__SZ_BUILD = "1798162063";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
+var SZ_EXPAND_SKIP = {i:1,t:1,g:1,r:1,d:1,u:1,v:1,a:1,w:1,n:1,f:1,c:1,k:1,m:1,p:1};
 function szExpand(r){
   if(!r || r.id) return r;
   var o = {};
@@ -2537,8 +2544,7 @@ function szExpand(r){
   o.ec = r.c || 0; o.vc = r.k || 0; o.vm = !!r.m; o.p = r.p || 0;
   o.eps = o.ec + (o.ec === 1 ? " ep" : " eps");
   o.episodes = []; o._epsReady = o.ec === 0;
-  var skip = {i:1,t:1,g:1,r:1,d:1,u:1,v:1,a:1,w:1,n:1,f:1,c:1,k:1,m:1,p:1};
-  for(var k in r){ if(!(k in o) && !skip[k]) o[k] = r[k]; }
+  for(var k in r){ if(!(k in o) && !SZ_EXPAND_SKIP[k]) o[k] = r[k]; }
   return o;
 }
 window.__szExpand = szExpand;
@@ -2688,6 +2694,8 @@ const IDX = {
   aiTiers: [[],[],[]],   // AI player rotation tiers: [new-batch English, older English, non-English markers]
   aiQueue: [], aiPos: 0, // AI player rotation queue (shuffled tiers, rebuilt each cycle)
   genreCount: {},        // genre -> count
+  byGenre: new Map(),    // genre -> series[] (catalog order)
+  aiList: [], awardList: [], rebirthList: [], onlyShortzList: [], trekList: [], legaciesList: [],
   earlyList: [],         // early-release series
   earlyN: 0, aiN: 0, rebirthN: 0,
   sorted: new Map(),     // cache key -> alpha-sorted array
@@ -2705,14 +2713,16 @@ function buildCatalogIndexes(){
   const rev = window.__catRev || 0;
   if(IDX.rev === rev) return;
   IDX.byId.clear(); IDX.vertPool.length = 0; IDX.sorted.clear();
-  IDX.genreCount = {}; IDX.earlyList = [];
+  IDX.genreCount = {}; IDX.earlyList = []; IDX.byGenre = new Map();
+  IDX.aiList = []; IDX.awardList = []; IDX.rebirthList = []; IDX.onlyShortzList = []; IDX.trekList = []; IDX.legaciesList = [];
   IDX.homePool = []; IDX.homeVertPool = []; // Home feed: 5+ verified episodes only (his law)
   IDX.aiTiers = [[],[],[]]; IDX.aiQueue = []; IDX.aiPos = 0;
   IDX.earlyN = 0; IDX.aiN = 0; IDX.rebirthN = 0; IDX.onlyShortzN = 0; IDX.awardN = 0; IDX.trekN = 0; IDX.legaciesN = 0;
   for(let i = 0; i < C.length; i++){
     const t = C[i];
     IDX.byId.set(t.id, t);
-    if(t.genre) IDX.genreCount[t.genre] = (IDX.genreCount[t.genre] || 0) + 1;
+    if(t.genre){ IDX.genreCount[t.genre] = (IDX.genreCount[t.genre] || 0) + 1;
+      let gl = IDX.byGenre.get(t.genre); if(!gl){ gl = []; IDX.byGenre.set(t.genre, gl); } gl.push(t); }
     if(t.ai_made === true) IDX.aiN++;
     if(t.ai_made === true){
       const nid=parseInt(String(t.id).split("-")[1]||"0",10);
@@ -2720,11 +2730,12 @@ function buildCatalogIndexes(){
       const nonEng=AI_NONLATIN.test(t.title||"");
       IDX.aiTiers[isNew&&!nonEng?0:(!nonEng?1:2)].push(t);
     }
-    if(t.rebirth === true) IDX.rebirthN++;
-    if(t.onlyShortz === true) IDX.onlyShortzN++;
-    if(t.award_verified) IDX.awardN++;
-    if(t.trek === true) IDX.trekN++;
-    if(t.legacies === true) IDX.legaciesN++;
+    if(t.ai_made === true) IDX.aiList.push(t);
+    if(t.rebirth === true){ IDX.rebirthN++; IDX.rebirthList.push(t); }
+    if(t.onlyShortz === true){ IDX.onlyShortzN++; IDX.onlyShortzList.push(t); }
+    if(t.award_verified){ IDX.awardN++; IDX.awardList.push(t); }
+    if(t.trek === true){ IDX.trekN++; IDX.trekList.push(t); }
+    if(t.legacies === true){ IDX.legaciesN++; IDX.legaciesList.push(t); }
     if(isEarlyRelease(t)){ IDX.earlyN++; IDX.earlyList.push(t); }
     if(isVertMain(t)) IDX.vertPool.push(t);
     if(vcount(t)>=5){
@@ -2748,16 +2759,55 @@ function buildCatalogIndexes(){
     if(typeof F.legacies === "number") IDX.legaciesN = F.legacies;
   }
   IDX.rev = rev;
+  try{ if(typeof szSearchIdxSchedule==="function")szSearchIdxSchedule(); }catch(e){}
+  try{ if(typeof szPresortSchedule==="function")szPresortSchedule(); }catch(e){}
 }
 buildCatalogIndexes();
-function alphaSortCached(key, arr){
+function alphaSortCached(key, make){
+  /* PERF: `make` is a producer thunk — the old signature evaluated
+     C.filter(...) over all 77k titles BEFORE the cache check, so even a
+     cache hit paid a full catalog scan on every Browse/genre tap. */
   let s = IDX.sorted.get(key);
-  if(!s){
-    s = alphaSort(arr);
-    if(IDX.sorted.size > 40) IDX.sorted.clear(); // bound search-query cache growth
-    IDX.sorted.set(key, s);
-  }
+  if(s){ IDX.sorted.delete(key); IDX.sorted.set(key, s); return s; } // LRU touch
+  s = alphaSort(typeof make === "function" ? make() : make);
+  IDX.sorted.set(key, s);
+  while(IDX.sorted.size > 128) IDX.sorted.delete(IDX.sorted.keys().next().value);
   return s;
+}
+/* PERF: pre-sort the biggest alpha lists at idle after a catalog splice, one
+   per idle callback, yielding to his hand — the first All-wall tap used to pay
+   the full 77k collator sort (~1.1s at 4x throttle) inside the tap. */
+let _szPresortRev=-1;
+function szPresortSchedule(){
+  const rev=window.__catRev||0;
+  if(_szPresortRev===rev||C.length<10000)return;
+  _szPresortRev=rev;
+  const jobs=[["g:all",()=>C],
+    ["g:Documentary",()=>IDX.byGenre.get("Documentary")||[]],
+    ["g:Drama",()=>IDX.byGenre.get("Drama")||[]],
+    ["g:Horror",()=>IDX.byGenre.get("Horror")||[]],
+    ["g:Bollywood",()=>IDX.byGenre.get("Bollywood")||[]],
+    ["g:Ray WJ",()=>IDX.byGenre.get("Ray WJ")||[]],
+    ["g:Short Films",()=>IDX.byGenre.get("Short Films")||[]],
+    ["g:Faith",()=>IDX.byGenre.get("Faith")||[]],
+    ["g:Comedy",()=>IDX.byGenre.get("Comedy")||[]]];
+  let ji=0;
+  const step=()=>{
+    if((window.__catRev||0)!==rev)return;
+    if(Date.now()-(window.__szLastTouch||0)<2500||Date.now()-(window.__szLastScroll||0)<1200){
+      if("requestIdleCallback" in window)requestIdleCallback(step,{timeout:8000}); else setTimeout(step,800);
+      return;
+    }
+    while(ji<jobs.length&&IDX.sorted.has(jobs[ji][0]))ji++;
+    if(ji>=jobs.length)return;
+    try{ alphaSortCached(jobs[ji][0],jobs[ji][1]); }catch(e){}
+    ji++;
+    if(ji<jobs.length){
+      if("requestIdleCallback" in window)requestIdleCallback(step,{timeout:8000}); else setTimeout(step,800);
+    }
+  };
+  if("requestIdleCallback" in window)requestIdleCallback(step,{timeout:8000});
+  else setTimeout(step,1500);
 }
 const GENRES = ["Kane Pixels","Action","Animation","Anime","Body Cam","Comedy","Detective","Faith","Family","Fantasy","Hood","Horror","Mr. Ballin","Mystery","Nollywood","Ray WJ","Reality","Rebirth","Revenge","Romance","Sci-Fi","Short Films","Space","Sports","Thriller","Western","Wrestling","Zombie"];
 const GICON = {"Romance":"💋","Thriller":"🔪","Mystery":"🕵️","Sci-Fi":"🚀","Horror":"👻","Comedy":"😂","Hood":"🏙️","Fantasy":"🧙","Family":"🏠","Action":"💥","Revenge":"⚔️","Western":"🤠","Faith":"🙏","Animation":"🎨","Anime":"⛩️","Zombie":"🧟","Wrestling":"🤼","Kane Pixels":"🚪","Detective":"🔍"};
@@ -3162,47 +3212,45 @@ function genreLabel(g){
    the same tailoring produces the IDENTICAL order (verified hash-equal
    against the old sort over the full catalog) in ~0.1s. */
 const _alphaCollator=new Intl.Collator("en",{sensitivity:"base"});
-function alphaSort(a){return [...a].sort((x,y)=>_alphaCollator.compare(String(x.title||""),String(y.title||"")))}
+function alphaSort(a){return a.map(t=>[String(t.title||""),t]).sort((x,y)=>_alphaCollator.compare(x[0],y[0])).map(p=>p[1])} // decorate: title read once per title, not per comparison; same keys, same stable order
 function browseList(){
   const qf=browseListFiltered();
   if(qf)return qf; // RANKED order is the point (exact title first) — never alpha re-sort a search
   // "All" — the full catalog, alphabetically
-  if(browseGenre===ALL)return alphaSortCached("g:all",[...C]);
-  if(browseGenre===AI)return alphaSortCached("g:ai",C.filter(t=>t.ai_made===true));
-  if(browseGenre===ONLYSHORTZ)return alphaSortCached("g:onlyshortz",C.filter(t=>t.onlyShortz===true));
-  if(browseGenre===AWARD)return alphaSortCached("g:award",C.filter(t=>t.award_verified));
-  if(browseGenre===TREK)return alphaSortCached("g:trek",C.filter(t=>t.trek===true));
-  if(browseGenre===LEGACIES)return alphaSortCached("g:legacies",C.filter(t=>t.legacies===true));
-  if(browseGenre==="Rebirth"||browseGenre===REBIRTH)return alphaSortCached("g:rebirth",C.filter(t=>t.rebirth===true));
+  if(browseGenre===ALL)return alphaSortCached("g:all",()=>C);
+  if(browseGenre===AI)return alphaSortCached("g:ai",()=>IDX.aiList);
+  if(browseGenre===ONLYSHORTZ)return alphaSortCached("g:onlyshortz",()=>IDX.onlyShortzList);
+  if(browseGenre===AWARD)return alphaSortCached("g:award",()=>IDX.awardList);
+  if(browseGenre===TREK)return alphaSortCached("g:trek",()=>IDX.trekList);
+  if(browseGenre===LEGACIES)return alphaSortCached("g:legacies",()=>IDX.legaciesList);
+  if(browseGenre==="Rebirth"||browseGenre===REBIRTH)return alphaSortCached("g:rebirth",()=>IDX.rebirthList);
   // Reality: pinned groups first — Survivor-type, then Big Brother-type,
   // then Baddies-type — then everything else shuffled fresh every visit.
   if(browseGenre==="Reality"){
-    const byIdMap={}; C.forEach(t=>byIdMap[t.id]=t);
     const surv=["stv-4374"];
     const bb=["stv-4375","stv-4373"];
     const baddies=["stv-644","stv-645","stv-646","stv-647","stv-658","stv-662","stv-674",
       "stv-5053","stv-5054","stv-5055","stv-5056","stv-5057",
       "stv-5058","stv-5059","stv-5060","stv-5061","stv-5062","stv-5063"];
-    const pinned=[...surv,...bb,...baddies].map(id=>byIdMap[id]).filter(t=>t&&t.genre==="Reality");
+    const pinned=[...surv,...bb,...baddies].map(id=>byId(id)).filter(t=>t&&t.genre==="Reality");
     const pinnedIds=new Set(pinned.map(t=>t.id));
-    const rest=C.filter(t=>t.genre==="Reality"&&!pinnedIds.has(t.id));
+    const rest=(IDX.byGenre.get("Reality")||[]).filter(t=>!pinnedIds.has(t.id));
     for(let i=rest.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;const tmp=rest[i];rest[i]=rest[j];rest[j]=tmp;}
     return pinned.concat(rest);
   }
   // Space: Star Trek first, then Battlestar Galactica, then Stargate, then the rest alphabetically
   if(browseGenre==="Space"){
     const priority=["stv-5032","stv-5034","stv-5035","stv-5036","stv-5037","stv-5038","stv-5040","stv-5041","stv-5042","stv-5043","stv-5044","stv-5045","stv-5046","stv-5047","stv-5048","stv-5049","stv-5050","stv-5051","stv-5052","stv-5070","stv-5071","stv-5072","stv-5073","stv-5074","stv-5075","stv-5076","stv-5077","stv-5078"];
-    const byIdMap={}; C.forEach(t=>byIdMap[t.id]=t);
-    const first=priority.map(id=>byIdMap[id]).filter(Boolean);
-    const rest=C.filter(t=>t.genre==="Space"&&!priority.includes(t.id));
-    return first.concat(alphaSortCached("g:space-rest",rest));
+    const first=priority.map(id=>byId(id)).filter(Boolean);
+    const prioSet=new Set(priority); const rest=(IDX.byGenre.get("Space")||[]).filter(t=>!prioSet.has(t.id));
+    return first.concat(alphaSortCached("g:space-rest",()=>rest));
   }
   // Sci-Fi includes Space: space content lives in both sections (his rule)
-  if(browseGenre==="Sci-Fi")return alphaSortCached("g:scifi+space",C.filter(t=>t.genre==="Sci-Fi"||t.genre==="Space"));
+  if(browseGenre==="Sci-Fi")return alphaSortCached("g:scifi+space",()=>C.filter(t=>t.genre==="Sci-Fi"||t.genre==="Space")); // producer: filter runs once per catalog rev, tie order identical
   // SPEED: the early-release list is cached in IDX (one pass), not re-filtered
   return browseGenre===EARLY
-    ? alphaSortCached("g:early",catalogCounts().earlyList)
-    : alphaSortCached("g:"+browseGenre,C.filter(t=>t.genre===browseGenre));
+    ? alphaSortCached("g:early",()=>catalogCounts().earlyList)
+    : alphaSortCached("g:"+browseGenre,()=>IDX.byGenre.get(browseGenre)||[]);
 }
 const store = {
   get(k,d){try{const v=localStorage.getItem("shortztv_"+k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -3230,19 +3278,24 @@ function syncMyListRemote(){
 function aiChip(t){return t.ai_made?'<span class="ai-chip">✦ Made with AI</span>':""}
 
 /* ---------- cards (real thumbnails, no initials) ---------- */
+const _cardCache=new WeakMap(); // title object -> {th:{},bg,da} ; splice replaces objects, GC reclaims
+function _cc(t){ let c=_cardCache.get(t); if(!c){ c={th:{}}; _cardCache.set(t,c); } return c; }
+function szThumbC(t,sz){ const c=_cc(t); if(!(sz in c.th))c.th[sz]=thumb(t,sz); return c.th[sz]; }
+function szArtBgC(t){ const c=_cc(t); if(!c.bg)c.bg=artBg(t.title); return c.bg; }
 function isNewArrival(t){
   if(!t.dateAdded) return false;
-  const added=new Date(t.dateAdded).getTime();
-  if(!added) return false;
-  return (Date.now()-added) < 14*24*60*60*1000;
+  const c=_cc(t);
+  if(c.da===undefined)c.da=new Date(t.dateAdded).getTime()||0;
+  if(!c.da) return false;
+  return (Date.now()-c.da) < 14*24*60*60*1000;
 }
 function cardHTML(t){
-  const sm=thumb(t,"mq");
+  const sm=szThumbC(t,"mq");
   const newBadge=isNewArrival(t)?`<span class="newbadge"${t.award_verified?' style="top:34px"':""}>NEW</span>`:"";
   const awBadge=t.award_verified?'<span class="awardbadge" title="Award winner">🏆</span>':"";
   const sub=[t.runtime||"",((GICON[t.genre]||"")+" "+(t.genre||"")).trim()].filter(x=>x&&String(x).trim()).join(" · ");
   return `<div class="vcard" data-id="${t.id}">
-    <div class="vthumb" style="background:${artBg(t.title)}">
+    <div class="vthumb" style="background:${szArtBgC(t)}">
       <img decoding="async" src="${sm}" alt="" loading="lazy" onerror="szImgErr(this)">
       <span class="epsbadge">${esc(t.eps)}</span>
       ${awBadge}
@@ -3271,6 +3324,11 @@ function bindOneCard(c){
 function bindCards(root){
   root.querySelectorAll(".vcard").forEach(bindOneCard);
   likesWatch(root);
+}
+function bindCardsInc(root){
+  const cards=[...root.querySelectorAll(".vcard")];
+  cards.forEach(bindOneCard);
+  try{ likesWatchAdd(cards); }catch(e){}
 }
 /* double-tap a card = save to My List */
 function dblSave(id){
@@ -3576,7 +3634,7 @@ function likesWatch(root){
 function likesWatchAdd(els){
   if(!FIREBASE_READY||!els||!els.length)return;
   const cards=[];
-  els.forEach(el=>{ const id=el.dataset&&el.dataset.id; if(id)cards.push({el:el,id:id}); });
+  els.forEach(el=>{ const id=el.dataset&&(el.dataset.id||el.dataset.aid||el.dataset.tid); if(id)cards.push({el:el,id:id}); });
   if(!cards.length)return;
   if(!window.firebase){ cards.forEach(c=>likesPaintOne(c,Likes.cache[c.id]||{})); return; }
   likesEnsure().then(ok=>{
@@ -3680,7 +3738,7 @@ function go(v){
   if(curView==="profile"&&v!=="profile"&&typeof tgPause==="function")tgPause(); // stop the TV Guide preview
   if(curView==="profile"&&v!=="profile"){try{vfStopPreviews();vfCloseFolder(true);}catch(e){}} // Video Folders: previews + an open folder stay on Profile
   if(curView==="browse"&&v!=="browse"&&typeof featStop==="function")featStop(); // stop featured carousel
-  if(v==="browse"&&typeof featBegin==="function"){ // (re)start featured carousel on entering Browse — if the hero is already built, ONLY restart its timer; rebuilding the slides on every entry was pure tap lag (2026-10-24)
+  if(v==="browse"&&typeof featBegin==="function"&&!document.querySelector("#view-browse.genre-filtered,#view-browse.searching")){ // (re)start featured carousel on entering Browse — if the hero is already built, ONLY restart its timer; rebuilding the slides on every entry was pure tap lag (2026-10-24)
     const __ft=document.querySelector("#featTrack");
     if(__ft&&__ft.children.length){ try{ featAuto(); }catch(e){} } else featBegin();
   }
@@ -3691,8 +3749,8 @@ function go(v){
   try{ closeEpDrawer(); }catch(e){} // same law for the episodes sheet — its .open state vetoes the watch fade
   try{ document.querySelectorAll(".gdrop.open,.ric-more.open").forEach(el=>el.classList.remove("open")); }catch(e){} // a menu left open in another view vetoes the Home watch fade forever — the fade's veto check is document-wide (his report 2026-10-25)
   TAB_BTNS.forEach(t=>t.classList.toggle("on",t.dataset.v===v||(v==="detail"&&t.dataset.v===returnView)));
-  try{document.querySelectorAll("#deskNav button").forEach(b=>b.classList.toggle("on",b.dataset.nav===v||(v==="detail"&&b.dataset.nav===returnView)));}catch(e){}
-  try{document.querySelectorAll("#sideBar button").forEach(b=>b.classList.toggle("on",b.dataset.nav===v||(v==="detail"&&b.dataset.nav===returnView)));}catch(e){}
+  try{DESK_BTNS.forEach(b=>b.classList.toggle("on",b.dataset.nav===v||(v==="detail"&&b.dataset.nav===returnView)));}catch(e){}
+  try{SIDE_BTNS.forEach(b=>b.classList.toggle("on",b.dataset.nav===v||(v==="detail"&&b.dataset.nav===returnView)));}catch(e){}
   const cur=$("#view-"+curView), nxt=$("#view-"+v);
   cur.classList.remove("active");cur.classList.add("leaving");
   setTimeout(()=>cur.classList.remove("leaving"),550);
@@ -3709,6 +3767,8 @@ function go(v){
 }
 // tab buttons cached once — go() runs on every tab switch
 const TAB_BTNS=[...document.querySelectorAll(".tab")];
+const DESK_BTNS=[...document.querySelectorAll("#deskNav button")];
+const SIDE_BTNS=[...document.querySelectorAll("#sideBar button")];
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{try{renderView(t.dataset.v)}catch(err){console.error("renderView",err)}go(t.dataset.v)});
 /* GUIDE TAB (his order 2026-11-06): the middle tab opens the TV Guide —
    Profile + scroll to #tvGuide. The generic .tab handler above already
@@ -3720,17 +3780,17 @@ document.getElementById("guideBtn").addEventListener("click",()=>{
 
 
 // Desktop top nav: same as mobile tabs
-document.querySelectorAll("#deskNav button").forEach(b=>b.onclick=()=>{
+DESK_BTNS.forEach(b=>b.onclick=()=>{
   const v=b.dataset.nav;
-  document.querySelectorAll("#deskNav button").forEach(x=>x.classList.toggle("on",x===b));
+  DESK_BTNS.forEach(x=>x.classList.toggle("on",x===b));
   try{renderView(v)}catch(err){}
   go(v);
 });
 // Desktop LEFT SIDEBAR nav (TikTok-web blueprint, >=1024px). Stakes opens the sheet.
-document.querySelectorAll("#sideBar button").forEach(b=>b.onclick=()=>{
+SIDE_BTNS.forEach(b=>b.onclick=()=>{
   const v=b.dataset.nav;
   if(v==="stakes"){try{if(window.Stake&&Stake.openSheet)Stake.openSheet();}catch(e){}return;}
-  document.querySelectorAll("#sideBar button").forEach(x=>x.classList.toggle("on",x===b));
+  SIDE_BTNS.forEach(x=>x.classList.toggle("on",x===b));
   try{renderView(v)}catch(err){}
   go(v);
 });
@@ -5111,7 +5171,10 @@ function isVertMain(t){
     Pool is the full 352-title home pool; vertical gets a small bonus.) */
 const FRESH_CANDIDATES=15;
 const SHORT_STORY_GENRES=["Romance","Rebirth","Revenge","Drama","Hood"]; // scripted short drama series: favored on Home
+let _tasteMemo=null,_tasteMemoT=0;
 function tasteGenres(){
+  const now=Date.now();
+  if(_tasteMemo&&now-_tasteMemoT<4000)return _tasteMemo; // picks come in batches; taste moves at human speed
   const g={};
   try{
     const ids=new Set();
@@ -5124,6 +5187,7 @@ function tasteGenres(){
     }
     ids.forEach(id=>{ const t=byId(id); if(t&&t.genre)g[t.genre]=(g[t.genre]||0)+1; });
   }catch(e){}
+  _tasteMemo=g; _tasteMemoT=now;
   return g;
 }
 function freshScore(t,recentGenres,taste){
@@ -6104,7 +6168,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1797708646";
+const BUILD="1798162063";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -6675,6 +6739,7 @@ function bindScrub(slide){
   });
 }
 setInterval(()=>{try{
+  if(curView!=="home"&&!piaActive)return; // stage + card bar live on Home (or PiP); elsewhere this was pure wakeups
   const s=curSlide();
   if(s&&s._t&&!s._scrubDrag)paintScrub(s);
   cfPaintBar();
@@ -7187,7 +7252,7 @@ var cfLineup=[], cfBuilt=false, cfActive=null, cfScrollTick=false, cfPresentLock
 var cfHoverCard=null, cfHoverTimer=0; // HOVER-TO-PLAY (his order 2026-11-28): the card the cursor sits on, if any
 
 function cfCardHTML(t){
-  const art=thumb(t,"hq");
+  const art=szThumbC(t,"hq");
   const badge=t.award?(/winner/i.test(t.award)?"🏆 Award Winner":(/nominee/i.test(t.award)?"🏆 Nominee":"🏆 Nominee")):"";
   const dur=esc(t.eps||t.runtime||"");
   const liked=!!likes[t.id];
@@ -7195,7 +7260,7 @@ function cfCardHTML(t){
   const cc=(comments[t.id]||[]).length;
   const lc=(window.Likes&&Likes.cache)?likesCount(t.id):0;
   return `<article class="cfcard" data-id="${t.id}">
-    <div class="cfmedia" data-cf-media style="background:${artBg(t.title)}">
+    <div class="cfmedia" data-cf-media style="background:${szArtBgC(t)}">
       ${art?`<img class="cfart" src="${art}" alt="" loading="lazy" decoding="async" onerror="szImgErr(this)">`:""}
       ${badge?`<span class="cfbadge">${badge}</span>`:""}
       ${dur?`<span class="cfdur">${dur}</span>`:""}
@@ -7236,14 +7301,17 @@ function cfAppendCards(batch){
   const inner=$("#cfeedInner"); if(!inner||!batch.length)return;
   const frag=document.createElement("div");
   frag.innerHTML=batch.map(cfCardHTML).join("");
-  [...frag.children].forEach(n=>inner.appendChild(n));
+  const fresh=[...frag.children];
+  fresh.forEach(n=>inner.appendChild(n));
   cfLineup=cfLineup.concat(batch);
-  // paint live social-like counts on the new cards (existing Likes system)
-  try{ likesWatch($("#view-home")); }catch(e){}
+  // paint live social-like counts on just the new cards (was: 5 sweeps of the
+  // whole Home view + detach/reattach churn on every scroll-append)
+  try{ likesWatchAdd(fresh); }catch(e){}
 }
 function buildCardFeed(){
   const inner=$("#cfeedInner"); if(!inner)return;
   cfStopPreview();
+  try{ if(cfLineup.length)likesDetach(cfLineup.map(t=>t.id)); }catch(e){} // outgoing lineup's listeners end with it
   cfLineup=[];
   inner.innerHTML="";
   const batch=cfPickBatch(12,null);
@@ -8704,24 +8772,98 @@ function searchDist(a,b,cap){
   }
   return prev[n];
 }
+/* ---------- search index (PERF) ----------
+   The old filter ran searchNorm(title+genre+desc) — NFD normalize + three
+   regex passes over the description — for all 77,612 titles on EVERY
+   keystroke (measured 2.0-2.9s per keystroke at 4x CPU throttle, i.e.
+   the search box froze solid while typing). The spaceless normalized
+   haystack (title+genre+desc) and the normalized title are now computed
+   ONCE per catalog revision, in idle slices after the catalog splice.
+   Hit detection needs only the spaceless form: a phrase match in the
+   spaced haystack implies the spaceless query matches the spaceless
+   haystack, and vice versa is the old spaceless tier — so one indexOf
+   scan replaces both. Results, tiers, and order are identical. */
+let _szSearchIdx=null;
+const _szGenreNorm=new Map();
+function szGenreNorm(g){ g=g||""; let v=_szGenreNorm.get(g); if(v===undefined){ v=searchNorm(g); _szGenreNorm.set(g,v); } return v; }
+function szSearchFill(idx,i){
+  const t=C[i];
+  const nt=searchNorm(t.title||"");
+  const ntFlat=nt.replace(/ /g,"");
+  idx.title[i]=nt; idx.tlen[i]=ntFlat.length;
+  idx.flat[i]=ntFlat+szGenreNorm(t.genre).replace(/ /g,"")+searchNorm(t.desc||"").replace(/ /g,"");
+}
+function szSearchIdxNew(rev){
+  return {rev:rev,flat:new Array(C.length),title:new Array(C.length),tlen:new Uint16Array(C.length),filled:0,done:false,building:false};
+}
+function szSearchIdxSchedule(){
+  const rev=window.__catRev||0;
+  if(!_szSearchIdx||_szSearchIdx.rev!==rev||_szSearchIdx.flat.length!==C.length)_szSearchIdx=szSearchIdxNew(rev);
+  const idx=_szSearchIdx;
+  if(idx.done||idx.building)return;
+  idx.building=true;
+  const step=deadline=>{
+    if(_szSearchIdx!==idx)return; // a fresher catalog replaced us
+    const t0=performance.now();
+    while(idx.filled<C.length){
+      const end=Math.min(C.length,idx.filled+500);
+      for(let i=idx.filled;i<end;i++)szSearchFill(idx,i);
+      idx.filled=end;
+      if(deadline&&deadline.timeRemaining){ if(deadline.timeRemaining()<4)break; }
+      else if(performance.now()-t0>12)break;
+    }
+    if(idx.filled>=C.length){ idx.done=true; idx.building=false; return; }
+    if("requestIdleCallback" in window)requestIdleCallback(step,{timeout:5000});
+    else setTimeout(()=>step(null),30);
+  };
+  if("requestIdleCallback" in window)requestIdleCallback(step,{timeout:5000});
+  else setTimeout(()=>step(null),30);
+}
+function szSearchIdxReady(){
+  const rev=window.__catRev||0;
+  if(!_szSearchIdx||_szSearchIdx.rev!==rev||_szSearchIdx.flat.length!==C.length)_szSearchIdx=szSearchIdxNew(rev);
+  const idx=_szSearchIdx;
+  if(!idx.done){ // first search beat the idle builder: fill now (same cost as the old first keystroke, never again)
+    for(let i=idx.filled;i<C.length;i++)szSearchFill(idx,i);
+    idx.filled=C.length; idx.done=true;
+  }
+  return idx;
+}
 function browseListFiltered(){
   if(!browseQuery.trim())return null;
   const q=searchNorm(browseQuery), qf=q.replace(/ /g,"");
-  const hits=C.filter(t=>searchMatch((t.title||"")+" "+(t.genre||"")+" "+(t.desc||""),q,qf));
+  if(!q)return []; // punctuation-only query: the old matcher matched nothing
+  const idx=szSearchIdxReady();
+  const hits=[];
+  for(let i=0;i<C.length;i++){
+    if(idx.flat[i].indexOf(qf)>=0)hits.push(i);
+  }
   // RANK the hits (his order 2026-10-14: he typed "Taken" and the
   // movie Taken was buried under 277 description matches in raw
   // catalog order — search returned C.filter() UNSORTED). An exact
   // title is ALWAYS #1; then title-prefix, whole-word, title-
   // substring, spaceless-title; genre and description matches trail.
-  const scored=hits.map(t=>{
-    const nt=searchNorm(t.title||"");
+  const scored=hits.map(i=>{
+    const t=C[i], nt=idx.title[i];
     let sc=10; // description-only match
     if(nt===q)sc=100;
     else if(nt.startsWith(q))sc=80;
-    else if((" "+nt+" ").indexOf(" "+q+" ")>=0)sc=70;
-    else if(nt.indexOf(q)>=0)sc=60;
-    else if(nt.replace(/ /g,"").indexOf(qf)>=0)sc=50;
-    else if(searchNorm(t.genre||"").indexOf(q)>=0)sc=20;
+    else{
+      const p=nt.indexOf(q);
+      if(p>=0){
+        // whole-word tier without allocating a padded copy per hit
+        let whole=false,pp=p;
+        while(pp>=0){
+          if((pp===0||nt.charAt(pp-1)===" ")&&(pp+q.length>=nt.length||nt.charAt(pp+q.length)===" ")){ whole=true; break; }
+          pp=nt.indexOf(q,pp+1);
+        }
+        sc=whole?70:60;
+      }else{
+        const fp=idx.flat[i].indexOf(qf); // spaceless-title tier: first flat hit must land inside the title part
+        if(fp>=0&&fp+qf.length<=idx.tlen[i])sc=50;
+        else if(szGenreNorm(t.genre).indexOf(q)>=0)sc=20;
+      }
+    }
     return {t,sc};
   });
   /* WORD + FUZZY TIERS (his order 2026-10-21: search has to understand
@@ -8738,9 +8880,10 @@ function browseListFiltered(){
     const seen=new Set(scored.map(x=>x.t.id));
     if(words.length>1){
       const wHits=[];
-      for(const t of C){
+      for(let i=0;i<C.length;i++){
+        const t=C[i];
         if(seen.has(t.id))continue;
-        const nt=searchNorm(t.title||"");
+        const nt=idx.title[i];
         let m=0,pos=-1;
         for(const w of words){ const p=nt.indexOf(w); if(p>=0){ m++; if(pos<0||p<pos)pos=p; } }
         if(m===words.length)wHits.push({t,sc:45,pos:pos,len:nt.length});
@@ -8755,21 +8898,29 @@ function browseListFiltered(){
     }
     if(scored.length<3&&words.length){
       const fHits=[];
-      for(const t of C){
+      const qwords=words.filter(w=>w.length>=4);
+      for(let i=0;i<C.length&&qwords.length;i++){
+        const t=C[i];
         if(seen.has(t.id))continue;
-        const nt=searchNorm(t.title||"");
-        const tw=nt.split(" ").filter(w=>w.length>=3);
-        if(!tw.length)continue;
+        const nt=idx.title[i];
         let bd=99,bp=-1;
-        for(const w of words){
-          if(w.length<4)continue;
-          const maxD=w.length>=8?2:1;
-          for(const x of tw){
-            if(Math.abs(x.length-w.length)>maxD)continue;
-            if(x.charAt(0)!==w.charAt(0)&&x.charAt(1)!==w.charAt(1))continue;
-            const d=searchDist(w,x,maxD);
-            if(d<=maxD&&d<bd){ bd=d; bp=nt.indexOf(x); }
+        // scan title words in place — split()+filter() allocated two arrays per title
+        let ws=0;
+        while(ws<=nt.length){
+          let we=nt.indexOf(" ",ws); if(we<0)we=nt.length;
+          const wl=we-ws;
+          if(wl>=3){
+            for(const w of qwords){
+              const maxD=w.length>=8?2:1;
+              if(Math.abs(wl-w.length)>maxD)continue;
+              if(nt.charAt(ws)!==w.charAt(0)&&nt.charAt(ws+1)!==w.charAt(1))continue;
+              const x=nt.slice(ws,we);
+              const d=searchDist(w,x,maxD);
+              if(d<=maxD&&d<bd){ bd=d; bp=nt.indexOf(x); }
+            }
           }
+          if(we>=nt.length)break;
+          ws=we+1;
         }
         if(bd<=2)fHits.push({t,sc:15,d:bd,pos:bp<0?999:bp,len:nt.length});
       }
@@ -8777,8 +8928,11 @@ function browseListFiltered(){
       for(const h of fHits)scored.push(h);
     }
   }
-  scored.sort((a,b)=>b.sc-a.sc);
-  return scored.map(x=>x.t);
+  const buckets=new Map();
+  for(const x of scored){ let b=buckets.get(x.sc); if(!b){ b=[]; buckets.set(x.sc,b); } b.push(x.t); }
+  const out=[];
+  for(const k of [...buckets.keys()].sort((a,b)=>b-a))for(const t of buckets.get(k))out.push(t);
+  return out;
 }
 /* ---------- Top 10 rows: most-watched + award-winning films/series ---------- */
 function fmtViews(v){
@@ -8793,7 +8947,7 @@ function renderAwardWinners(){
   if(!sec||!row)return;
   const PIN=["stv-4670","stv-4669","stv-4668","stv-4886","stv-4740","stv-5032","stv-096"];
   const rest=[];
-  try{ for(const t of C){ if(t.award_verified&&PIN.indexOf(t.id)<0)rest.push(t.id); } }catch(e){}
+  try{ buildCatalogIndexes(); for(const t of IDX.awardList){ if(PIN.indexOf(t.id)<0)rest.push(t.id); } }catch(e){}
   for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const tmp=rest[i];rest[i]=rest[j];rest[j]=tmp;}
   const ids=PIN.filter(id=>byId(id)).concat(rest).slice(0,24);
   if(!ids.length)return;
@@ -8815,11 +8969,11 @@ function renderKaneSpot(){
   if(!sec||!row)return;
   const PIN=["stv-1679","stv-52413","stv-52414"];
   const rest=[];
-  try{ for(const t of C){ if(t.genre==="Kane Pixels"&&PIN.indexOf(t.id)<0)rest.push(t.id); } }catch(e){}
+  try{ buildCatalogIndexes(); for(const t of (IDX.byGenre.get("Kane Pixels")||[])){ if(PIN.indexOf(t.id)<0)rest.push(t.id); } }catch(e){}
   const ids=PIN.filter(id=>byId(id)).concat(rest);
   if(!ids.length)return;
   row.innerHTML=ids.map(id=>cardHTML(byId(id))).join("");
-  bindCards(row);
+  bindCardsInc(row);
   sec.style.display="";
   const all=$("#kaneSpotAll");
   if(all)all.onclick=()=>{renderBrowse("Kane Pixels");};
@@ -8866,8 +9020,8 @@ function loadAwardCarousels(){
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
   const films=[], series=[];
   try{
-    for(const s of C){
-      if(!s.award_verified)continue;
+    buildCatalogIndexes();
+    for(const s of IDX.awardList){
       const eps=s.eps||s.episodes||[];
       (eps.length>1?series:films).push(s.id);
     }
@@ -8888,12 +9042,13 @@ function loadAwardCarousels(){
         <div class="award-e">${eps.length>1?eps.length+" episodes":"Short film"}</div>
       </div>`;
     }).join("");
-    row.querySelectorAll("[data-aid]").forEach(el=>{
+    const items2=[...row.querySelectorAll("[data-aid]")];
+    items2.forEach(el=>{
       el.onclick=()=>{ if(el._lpFired){el._lpFired=false;return;} const t=byId(el.dataset.aid); if(t)openDetail(el.dataset.aid); };
       bindHoldToLike(el,el.dataset.aid);
     });
     sec.style.display="";
-    try{ const vb=$("#view-browse"); if(vb)likesWatch(vb); }catch(e){}
+    try{ likesWatchAdd(items2); }catch(e){}
   };
   paint(fs,fr,filmIds);
   paint(ss,sr,seriesIds);
@@ -8923,12 +9078,13 @@ async function loadTop10File(secId,rowId,file,cacheKey){
         <div class="top10-t">${esc(t.title)}</div>
         <div class="top10-v">${fmtViews(t.views||0)}</div>
       </div>`;}).join("");
-    row.querySelectorAll("[data-tid]").forEach(el=>{
+    const items2=[...row.querySelectorAll("[data-tid]")];
+    items2.forEach(el=>{
       el.onclick=()=>{ if(el._lpFired){el._lpFired=false;return;} const t=byId(el.dataset.tid); if(t) openDetail(el.dataset.tid); };
       bindHoldToLike(el,el.dataset.tid);
     });
     sec.style.display="";
-    try{ const vb=$("#view-browse"); if(vb)likesWatch(vb); }catch(e){}
+    try{ likesWatchAdd(items2); }catch(e){}
     try{ collapseEmptyLanding(); }catch(e){} // late paint (async fetch): re-run the compaction so no neighbor keeps dead space (his dead-band screenshots, 2026-10-24)
   }catch(e){ /* row stays hidden if the file is missing */ }
 }
@@ -8957,7 +9113,7 @@ function browseMore(grid){
   fresh.forEach(bindOneCard);
   try{ likesWatchAdd(fresh); }catch(e){}
 }
-const FEAT_IDS=["stv-73070", "stv-73069", "stv-73068", "stv-1679", "stv-678", "stv-690", "stv-4401", "stv-4443", "stv-4472", "stv-4473", "stv-4474", "stv-4475", "stv-4476", "stv-4477", "stv-4478", "stv-4479", "stv-4480", "stv-4481", "stv-4482", "stv-4483", "stv-4484", "stv-4485", "stv-4486", "stv-4487", "stv-4488", "stv-4489", "stv-4490", "stv-4491", "stv-4492", "stv-4493", "stv-4494", "stv-4495", "stv-4496", "stv-4497", "stv-4498", "stv-4499", "stv-4500", "stv-4501", "stv-4502", "stv-4503", "stv-4504", "stv-4505", "stv-4506", "stv-4507", "stv-4508", "stv-4509", "stv-4510", "stv-4511", "stv-4512", "stv-401", "stv-2959", "stv-2376", "stv-2382", "stv-1971", "stv-3688", "stv-483", "stv-500", "stv-2110", "stv-2338", "stv-2957", "stv-3039", "stv-3426", "stv-685", "stv-705", "stv-3010", "stv-686", "stv-2214", "stv-3427", "stv-1822", "stv-3555", "stv-2430", "stv-1745", "stv-3490", "stv-3976", "stv-4258", "stv-2372", "stv-1823", "stv-2650", "stv-3034", "stv-2217", "stv-1571", "stv-3253", "stv-2111", "stv-693", "stv-2958", "stv-3020", "stv-2112", "stv-3927", "stv-683", "stv-3004", "stv-698", "stv-2969", "stv-4000", "stv-2464", "stv-688", "stv-3019", "stv-692", "stv-3031", "stv-3916", "stv-2113", "stv-3032", "stv-3209", "stv-1775", "stv-689", "stv-684", "stv-1744", "stv-681", "stv-699", "stv-4009", "stv-691", "stv-1738", "stv-1842", "stv-682", "stv-680", "stv-694", "stv-4245", "stv-2354", "stv-749", "stv-013", "stv-054", "stv-3648", "stv-2739", "stv-1834", "stv-3422", "stv-3774", "stv-2353", "stv-687", "stv-1778", "stv-2355", "stv-3021", "stv-2352", "stv-706", "stv-1593", "stv-3038", "stv-2973", "stv-011", "stv-624", "stv-711", "stv-714", "stv-718", "stv-724", "stv-765", "stv-2941", "stv-2946", "stv-4381", "stv-4383", "stv-4384", "stv-4412", "stv-4413", "stv-4418", "stv-4431", "stv-4440", "stv-4446", "stv-4449", "stv-4458", "stv-4461", "stv-4463", "stv-4464", "stv-4469"];
+const FEAT_IDS=["stv-73070", "stv-73069", "stv-73068", "stv-1679", "stv-678", "stv-690", "stv-4472", "stv-4473", "stv-4474", "stv-4475", "stv-4476", "stv-4478", "stv-4479", "stv-4480", "stv-4481", "stv-4482", "stv-4483", "stv-4484", "stv-4485", "stv-4486", "stv-4487", "stv-4488", "stv-4489", "stv-4490", "stv-4491", "stv-4492", "stv-4493", "stv-4494", "stv-4495", "stv-4502", "stv-4503", "stv-4504", "stv-4505", "stv-4506", "stv-4507", "stv-4508", "stv-4509", "stv-4510", "stv-4511", "stv-4512", "stv-401", "stv-2959", "stv-2376", "stv-2382", "stv-1971", "stv-3688", "stv-483", "stv-500", "stv-2110", "stv-2338", "stv-2957", "stv-3039", "stv-3426", "stv-685", "stv-705", "stv-3010", "stv-686", "stv-2214", "stv-3427", "stv-1822", "stv-3555", "stv-2430", "stv-1745", "stv-3490", "stv-3976", "stv-4258", "stv-2372", "stv-1823", "stv-2650", "stv-2217", "stv-1571", "stv-3253", "stv-2111", "stv-693", "stv-2958", "stv-3020", "stv-2112", "stv-3927", "stv-683", "stv-3004", "stv-698", "stv-2969", "stv-4000", "stv-2464", "stv-688", "stv-3019", "stv-692", "stv-3031", "stv-3916", "stv-2113", "stv-3032", "stv-3209", "stv-1775", "stv-689", "stv-684", "stv-1744", "stv-681", "stv-699", "stv-4009", "stv-691", "stv-1738", "stv-1842", "stv-682", "stv-680", "stv-694", "stv-4245", "stv-2354", "stv-749", "stv-013", "stv-054", "stv-3648", "stv-2739", "stv-1834", "stv-3422", "stv-3774", "stv-2353", "stv-687", "stv-1778", "stv-2355", "stv-3021", "stv-2352", "stv-706", "stv-1593", "stv-3038", "stv-2973"];
 /* Featured hero carousel: drag it with your finger — the card follows, next one
    slides in. Auto-rotates every 3s. Tap (no drag) opens the film. */
 let featIdx=0, featTimer=null;
@@ -9002,7 +9158,7 @@ function featGo(d,animate){
   featGo._t=setTimeout(featRender,340);
   return true;
 }
-function featAuto(){ featStop(); featTimer=setInterval(()=>featGo(1),3000); }
+function featAuto(){ featStop(); featTimer=setInterval(()=>{ if(curView!=="browse"||document.hidden)return; const vb=$("#view-browse"); if(vb&&(vb.classList.contains("genre-filtered")||vb.classList.contains("searching")))return; featGo(1); },3000); }
 function featStop(){ if(featTimer){clearInterval(featTimer);featTimer=null;} }
 function featBegin(){ featIdx=0; featRender(); featBindDrag(); featAuto(); }
 function featBindDrag(){
@@ -9203,7 +9359,7 @@ function discRow(secId,rowId,list,genre){
   const sec=document.getElementById(secId), row=document.getElementById(rowId);
   if(!sec||!row||!list||!list.length)return;
   row.innerHTML=list.map(t=>cardHTML(t)).join("");
-  bindCards(row);
+  bindCardsInc(row);
   sec.style.display="";
   const b=sec.querySelector("[data-all]");
   if(b)b.onclick=()=>{ if(genre==="__all__"){ browseWall=true; renderBrowse(ALL); SZ_TOP(0); } else if(genre) renderBrowse(genre); };
@@ -9217,14 +9373,14 @@ function discCwRow(list){
       const p=prog[e.video_id]||0, d=progDur[e.video_id]||0; frac=(p>0&&d>0)?Math.min(1,p/d):-1; } }); }
     else if(eps.length===1){ const p=prog[eps[0].video_id]||0, d=progDur[eps[0].video_id]||0; frac=(p>0&&d>0)?Math.min(1,p/d):-1; }
     return `<div class="vcard cw-card" data-id="${t.id}">
-      <div class="vthumb" style="background:${artBg(t.title)}">
-        <img decoding="async" src="${esc(thumb(t,"mq"))}" alt="" loading="lazy" onerror="szImgErr(this)">
+      <div class="vthumb" style="background:${szArtBgC(t)}">
+        <img decoding="async" src="${esc(szThumbC(t,"mq"))}" alt="" loading="lazy" onerror="szImgErr(this)">
         ${epN?`<span class="cw-ep">Ep ${epN}</span>`:""}
       </div>
       ${frac>=0?`<div class="cw-bar"><i style="width:${Math.round(frac*100)}%"></i></div>`:""}
       <div class="cw-t">${esc(t.title)}</div>
     </div>`;}).join("");
-  bindCards(row);
+  bindCardsInc(row);
   sec.style.display="";
   const b=sec.querySelector("[data-all]"); if(b)b.onclick=()=>{ browseWall=true; renderBrowse(ALL); SZ_TOP(0); };
 }
@@ -9237,11 +9393,12 @@ let __discCache=null, __discCacheRev=-1;
 function discPicks(){
   const rev=window.__catRev||0;
   if(__discCache&&__discCacheRev===rev)return __discCache;
-  const nw=C.filter(t=>t.dateAdded).sort((a,b)=>String(b.dateAdded).localeCompare(String(a.dateAdded))).slice(0,12);
+  buildCatalogIndexes();
+  const nw=C.filter(t=>t.dateAdded).map(t=>[String(t.dateAdded),t]).sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0).slice(0,12).map(p=>p[1]);
   const seed=parseInt(new Date().toISOString().slice(0,10).replace(/-/g,""),10);
   const grow=g=>{
-    const pool=C.filter(t=>t.genre===g);
-    const sh=a=>a.slice().sort((x,y)=>((hash(x.id)+seed)%997)-((hash(y.id)+seed)%997));
+    const pool=IDX.byGenre.get(g)||[];
+    const sh=a=>a.map(t=>[(hash(t.id)+seed)%997,t]).sort((x,y)=>x[0]-y[0]).map(p=>p[1]); // hash once per title, not per comparison
     return sh(pool.filter(t=>(t.ec||0)>=3)).concat(sh(pool.filter(t=>(t.ec||0)<3))).slice(0,12);
   };
   __discCache={nw:nw,horror:grow("Horror"),hood:grow("Hood")};
@@ -9270,7 +9427,8 @@ function collapseEmptyLanding(){
   // their section (display="") only after filling it, so a late fill
   // still lands correctly.
   const secs=new Set();
-  for(const id of ["discCwSec","top10sec","awardWinSec","kaneSpotSec","discLiveSec","discNewSec","discHorrorSec","discHoodSec","discWrestSec"]) document.querySelectorAll("#"+id).forEach(s=>secs.add(s));
+  const _vb=document.getElementById("view-browse");
+  for(const id of ["discCwSec","top10sec","awardWinSec","kaneSpotSec","discLiveSec","discNewSec","discHorrorSec","discHoodSec","discWrestSec"]) if(_vb)_vb.querySelectorAll("#"+id).forEach(s=>secs.add(s));
   const L=document.getElementById("browseLanding");
   if(L) L.querySelectorAll(".award-sec,.top10-sec,.cs-sec").forEach(s=>secs.add(s));
   secs.forEach(sec=>{
@@ -9294,15 +9452,23 @@ function collapseEmptyLanding(){
    real section always carries text or media, so it is never touched. */
 function sweepLandingGaps(){
   const L=document.getElementById("browseLanding"); if(!L)return;
-  L.querySelectorAll("*").forEach(el=>{
-    if(el.id==="featHero"||el.id==="featTrack")return;
-    if(el.matches("img,video,iframe,canvas,svg,input,button"))return; // a poster ITSELF has no descendants — the descendant check alone let the sweep hide every loaded poster on the landing (the blank-art bug, caught by probe_art2 2026-10-24)
-    if(el.querySelector("img,video,iframe,canvas,svg,input,button"))return;
-    if((el.innerText||"").trim())return;
-    const r=el.getBoundingClientRect();
-    if(r.height<56||r.width<60)return;
-    el.style.display="none";
-  });
+  /* PERF: prune card subtrees (a card's insides are never the dead band) and
+     read textContent instead of innerText (innerText forces layout per node).
+     Same rule: a tall box with no media and no text takes no space. */
+  const walk=el=>{
+    for(const child of el.children){
+      if(child.id==="featHero"||child.id==="featTrack")continue;
+      if(child.matches("img,video,iframe,canvas,svg,input,button"))continue; // a poster ITSELF has no descendants — the descendant check alone let the sweep hide every loaded poster on the landing (the blank-art bug, caught by probe_art2 2026-10-24)
+      if(child.classList.contains("vcard")||child.classList.contains("cfcard")||child.classList.contains("award-item")||child.classList.contains("top10-item")||child.classList.contains("btt-slide")||child.classList.contains("feat-slide"))continue;
+      walk(child);
+      if(child.querySelector("img,video,iframe,canvas,svg,input,button"))continue;
+      if((child.textContent||"").trim())continue;
+      const r=child.getBoundingClientRect();
+      if(r.height<56||r.width<60)continue;
+      child.style.display="none";
+    }
+  };
+  walk(L);
 }
 function paintDiscovery(){
   try{ // Continue Watching — his own history, most recent first
@@ -9313,7 +9479,7 @@ function paintDiscovery(){
   try{ // Wrestling — his order 2026-10-24: highlight the wrestling we added.
     // One small genre filter (64 records), newest first; the expensive
     // discovery rows moved to paintDiscoveryRows (deferred + cached).
-    const wl=C.filter(t=>t.genre==="Wrestling").sort((a,b)=>String(b.dateAdded||"").localeCompare(String(a.dateAdded||""))).slice(0,12);
+    buildCatalogIndexes(); const wl=(IDX.byGenre.get("Wrestling")||[]).slice().sort((a,b)=>{const x=String(a.dateAdded||""),y=String(b.dateAdded||"");return x<y?1:x>y?-1:0;}).slice(0,12);
     discRow("discWrestSec","discWrestRow",wl,"Wrestling");
   }catch(e){}
   try{ // Live Now — streamers, live first; tap lands on Streaming
@@ -9368,19 +9534,37 @@ function genreTop10(g){
 function paintGenreTop10Rows(){
   const wrap=document.getElementById("genreRowsWrap");
   if(!wrap||wrap.dataset.done)return;
-  try{
-    const rows=[];
-    for(const g of GENRES){
-      const list=genreTop10(g);
-      if(!list.length)continue;
-      rows.push(`<div class="wrap"><div class="award-sec"><div class="award-head"><h3>Top 10 ${esc(g)}</h3><button data-all data-g="${esc(g)}" style="margin-left:auto;background:none;border:0;color:#f6c945;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit">View all ›</button></div><div class="award-row">${list.map(t=>cardHTML(t)).join("")}</div></div></div>`);
+  wrap.dataset.done="1";
+  /* PERF: paint the ~40 genre rows in idle slices instead of one synchronous
+     400-card block inside the landing's idle pass. Same rows, same order;
+     a rebuilt landing replaces the wrap, and the isConnected check stops a
+     stale painter from writing into it. */
+  let gi=0;
+  const step=()=>{
+    if(!wrap.isConnected)return;
+    try{
+      const rows=[];
+      for(let n=0;n<6&&gi<GENRES.length;gi++){
+        const g=GENRES[gi], list=genreTop10(g);
+        if(!list.length)continue;
+        n++;
+        rows.push(`<div class="wrap"><div class="award-sec"><div class="award-head"><h3>Top 10 ${esc(g)}</h3><button data-all data-g="${esc(g)}" style="margin-left:auto;background:none;border:0;color:#f6c945;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit">View all ›</button></div><div class="award-row">${list.map(t=>cardHTML(t)).join("")}</div></div></div>`);
+      }
+      if(rows.length){
+        const frag=document.createElement("div");
+        frag.innerHTML=rows.join("");
+        const fresh=[...frag.children];
+        fresh.forEach(el=>wrap.appendChild(el));
+        fresh.forEach(el=>{ bindCardsInc(el);
+          el.querySelectorAll("[data-all]").forEach(b=>{ b.onclick=()=>{ renderBrowse(b.dataset.g); SZ_TOP(0); }; }); });
+      }
+    }catch(e){}
+    if(gi<GENRES.length){
+      if("requestIdleCallback" in window) requestIdleCallback(step,{timeout:1200});
+      else setTimeout(step,60);
     }
-    if(!rows.length)return;
-    wrap.innerHTML=rows.join("");
-    wrap.dataset.done="1";
-    bindCards(wrap);
-    wrap.querySelectorAll("[data-all]").forEach(b=>{ b.onclick=()=>{ renderBrowse(b.dataset.g); SZ_TOP(0); }; });
-  }catch(e){}
+  };
+  step();
 }
 function renderBrowseLanding(){
   // Discovery hero order lives in FEAT_IDS itself: Leverage, The Listener, Mutant X lead (his order 2026-10-20), then the crowned Kane spotlight stv-1679 (his crown 2026-10-15)
@@ -9679,8 +9863,7 @@ function renderBrowse(g){
     // SPEED: render first chunk instantly, append more on scroll (never all at once)
     const gr0=$("#bgrid");
     browseChunks={list:list,shown:0};
-    browseMore(gr0);
-    bindCards($("#view-browse"));
+    browseMore(gr0); // binds + likes-watches its own chunk incrementally
     // Infinite scroll: the DOCUMENT scrolls (#views has overflow:visible and never
     // moves), so the chunk loader must listen on window with viewport-relative math.
     if(!window._browseHook){
@@ -9707,14 +9890,22 @@ function renderBrowse(g){
       },{passive:true});
     }
   }
-  featBegin(); // build the draggable featured carousel (auto-rotates every 3s)
-  loadTop10(); // Netflix-style Top 10 row under the search bar
-  loadTop10Award(); // Top 10 award-winning films + series, ranked by real views
-  loadAwardCarousels(); // award-winning short films + short series carousels
-  renderKaneSpot(); // 🚪 Kane Pixels spotlight — first shelf in Browse
-  renderAwardWinners(); // 🏆 verified-winners shelf under the genre dropdown
-  renderComingSoon(); // 🔜 coming-soon premieres shelf (coming_soon.json)
-  try{if(window.Games&&Games.renderShelf)Games.renderShelf();}catch(e){} // 🎮 Games row in Browse — fed by the one shelf list in games.js
+  const _genreFiltered=GENRES.indexOf(browseGenre)>=0&&browseGenre!=="Sports";
+  if(!_genreFiltered){
+    if(!browseQuery.trim())featBegin(); // build the draggable featured carousel (auto-rotates every 3s)
+    const _shelfTk=(window.__browseShelfToken=(window.__browseShelfToken||0)+1);
+    const _shelves=()=>{ if(window.__browseShelfToken!==_shelfTk)return;
+      loadTop10(); // Netflix-style Top 10 row under the search bar
+      loadTop10Award(); // Top 10 award-winning films + series, ranked by real views
+      loadAwardCarousels(); // award-winning short films + short series carousels
+      renderKaneSpot(); // 🚪 Kane Pixels spotlight — first shelf in Browse
+      renderAwardWinners(); // 🏆 verified-winners shelf under the genre dropdown
+      renderComingSoon(); // 🔜 coming-soon premieres shelf (coming_soon.json)
+      try{if(window.Games&&Games.renderShelf)Games.renderShelf();}catch(e){} // 🎮 Games row in Browse — fed by the one shelf list in games.js
+    };
+    if("requestIdleCallback" in window)requestIdleCallback(_shelves,{timeout:900});
+    else setTimeout(_shelves,120);
+  }
   // Previously spotlight: open James's site in the system browser
   bindPrevSpot(document.getElementById("view-browse"));
   bindStoreSpot(document.getElementById("view-browse"));
@@ -9739,7 +9930,13 @@ function renderBrowse(g){
     if(h2)h2.innerHTML=searching?`${l.length} result${l.length===1?"":"s"} for &ldquo;${esc(si.value.trim())}&rdquo;`:`Browse ${szTotal()} series`;
     bc.textContent=searching?"":`${GENRES.length} genres`;
   };
-  si.addEventListener("input",applySearch);
+  let _applyT=null;
+  si.addEventListener("input",()=>{
+    if(!si.value.trim()){ clearTimeout(_applyT); _applyT=null; applySearch(); return; }
+    if(si.value===browseQuery)return; // already showing exactly this (landing flip / voice dispatch)
+    clearTimeout(_applyT);
+    _applyT=setTimeout(()=>{ _applyT=null; if(si.isConnected)applySearch(); },90);
+  });
   sx.onclick=()=>{ // ✕ FOLDS THE RECENTS (his spec 2026-11-06): dropdown open + empty input → fold it, don't clear
     if(rsBox.classList.contains("show")&&!si.value.trim()){ hideRecent(); si.blur(); return; }
     si.value="";applySearch();si.focus();};
@@ -9786,14 +9983,14 @@ function renderBrowse(g){
   // Browse ♥ My List row (visible even without a profile)
   (function(){
     const ml=$("#browseMyList"); if(!ml)return;
-    const idx=new Map(); for(const t of C)idx.set(t.id,t);
-    const saved=[...mylist].reverse().map(id=>idx.get(id)).filter(Boolean).slice(0,20); // newest first (his order)
+    const saved=[...mylist].reverse().map(id=>byId(id)).filter(Boolean).slice(0,20); // newest first (his order)
     ml.innerHTML=saved.map(cardHTML).join("");
-    bindCards(ml);
+    bindCardsInc(ml);
   })();
   const gd=$("#gdrop"),gb=$("#gdropbtn"),gm=$("#gmenu"),gc=$("#gdropcur");
   gb.onclick=(e)=>{e.stopPropagation();gd.classList.toggle("open");};
-  document.addEventListener("click",function h(e){ if(gd&&!gd.contains(e.target)) gd.classList.remove("open"); });
+  if(!window._gdropHook){ window._gdropHook=true;
+    document.addEventListener("click",e=>{ const g=document.getElementById("gdrop"); if(g&&!g.contains(e.target))g.classList.remove("open"); }); }
   gm.querySelectorAll(".gitem").forEach(p=>{
     p.onclick=()=>{
       gd.classList.remove("open");
@@ -10474,10 +10671,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1797708646"></script>
+<script src="js/folders.js?v=1798162063"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1797708646"></script>
+<script src="js/guide.js?v=1798162063"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11291,10 +11488,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1797708646"></script>
-<script src="js/shortz-live.js?v=1797708646"></script>
-<script src="js/games.js?v=1797708646"></script>
-<script src="js/podcasts.js?v=1797708646"></script>
+<script src="js/streaming.js?v=1798162063"></script>
+<script src="js/shortz-live.js?v=1798162063"></script>
+<script src="js/games.js?v=1798162063"></script>
+<script src="js/podcasts.js?v=1798162063"></script>
 <script>
 
 
@@ -11739,6 +11936,21 @@ mountFeed();
   });
 })();
 
+/* PERF: one throttled scroll stamp — drops topbar/tabbar backdrop blur while
+   scrolling (body.sz-scrolling) and lets background warm/pre-sort work yield
+   to a fling, not just to a touch. Capture phase sees inner scrollers too. */
+(function(){
+  let last=0,timer=null;
+  document.addEventListener("scroll",()=>{
+    const now=Date.now();
+    if(now-last<80)return;
+    last=now; window.__szLastScroll=now;
+    if(!document.body.classList.contains("sz-scrolling"))document.body.classList.add("sz-scrolling");
+    clearTimeout(timer);
+    timer=setTimeout(()=>document.body.classList.remove("sz-scrolling"),180);
+  },{passive:true,capture:true});
+})();
+
 /* back-to-top: floating arrow on long lists (Browse, genre pages, Profile/Guide, Manga, detail) */
 (function(){
   const btn=document.getElementById("toTop");
@@ -11814,7 +12026,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1797708646"></script>
+<script src="js/swipe.js?v=1798162063"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -14064,8 +14276,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1797708646"></script>
-<script src="js/agent.js?v=1797708646"></script>
+<script src="js/live-sports.js?v=1798162063"></script>
+<script src="js/agent.js?v=1798162063"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a
@@ -15394,7 +15606,7 @@ function szGatesOpen() { return !!document.querySelector('#tutGate.open,.gate.op
 window.__szLastTouch = 0;
 document.addEventListener('pointerdown', function () { window.__szLastTouch = Date.now(); }, { capture: true, passive: true });
 function szWarmStep() {
-  if (Date.now() - (window.__szLastTouch || 0) < 2500) { setTimeout(szWarmStep, 600); return; }   // his hand is on the app — stand down
+  if (Date.now() - (window.__szLastTouch || 0) < 2500 || Date.now() - (window.__szLastScroll || 0) < 1200) { setTimeout(szWarmStep, 600); return; }   // his hand is on the app (or a fling is still moving) — stand down
   if (szGatesOpen()) { setTimeout(szWarmStep, 700); return; }   // never warm a guest/stale state under a gate
   var v = szWarmQ.shift();
   if (!v) return;
