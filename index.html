@@ -182,6 +182,7 @@ body.feedfull #cfeedInner{padding-top:calc(66px + env(safe-area-inset-top))}
 .cfcard{background:#101013;border:1px solid #232328;border-radius:16px;overflow:hidden;flex:none}
 /* PERF: home-feed cards far offscreen skip layout/paint until near the viewport */
 #cfeed .cfcard{content-visibility:auto;contain-intrinsic-size:auto 400px}
+#cfeed .cfcard.playing{content-visibility:visible} /* 2026-12-28 his report: ad heard, picture never paints — the PLAYING card must never be paint-skipped; offscreen cards keep the speed win */
 .award-item,.top10-item{content-visibility:auto;contain-intrinsic-size:160px 270px}
 .cfcard.playing{border-color:rgba(255,255,255,.16);box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .cfmedia{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer;overflow:hidden}
@@ -2518,7 +2519,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1798162063"></script>
+<script src="catalog-boot.js?v=1798476193"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2529,7 +2530,7 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1798162063";
+window.__SZ_BUILD = "1798476193";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
@@ -6168,7 +6169,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1798162063";
+const BUILD="1798476193";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -7481,6 +7482,15 @@ function cfActivate(card){
   try{szNotePipAspect()}catch(e){}
   cfBarWake(card);
   cfArmWatchCredit(card,t);
+  /* AD REVEAL BACKSTOP (2026-12-28, his report: "you hear the ad playing
+     but you don't see it playing, and then the show never starts"): during
+     a YouTube ad the API can sit in BUFFERING and never report PLAYING,
+     so every reveal path keyed on state 1 stayed shut and the poster
+     covered a picture that was already playing underneath. The embed
+     autoplays on mount; if this card is still the active one after a
+     short warm-up, lift the poster unconditionally — worst case it
+     uncovers the player's own first frame, never a dead box. */
+  setTimeout(()=>{ try{ if(cfActive===card&&fr.isConnected)cfRevealPreview(card); }catch(e){} },2800);
   cfArmSound(card,t,fr);
 }
 /* wrap the preview iframe in a player object and drive its sound,
@@ -7528,7 +7538,7 @@ function cfStallWatch(card,fr,player){
     if(cfActive!==card||!fr.isConnected||cfPlayer!==pl)return;
     let st=-1,cur=0;
     try{ st=pl.getPlayerState(); cur=pl.getCurrentTime()||0; }catch(e){ return; }
-    if(st===1||cur>0){ card._cfDeadN=0; return; } // playing: watchdog stands down
+    if(st===1||cur>0){ card._cfDeadN=0; try{ cfRevealPreview(card); }catch(e){} return; } // playing (or ad time advancing): show it, watchdog stands down
     n++;
     if(n===1){
       try{ pl.setPlaybackQuality("large"); }catch(e){}
@@ -7593,15 +7603,15 @@ function cfSoundArm(kind,player,card){
      moment the player is PLAYING. */
   let cfTries=0;
   const cfTick=()=>{
-    if(!stillMine()||cfTries>=10)return;
+    if(!stillMine()||cfTries>=60)return; /* 2026-12-28: ~54s of drive — an ad can outlast the old 9s cap, and when it ends the show must start on its own */
     if(window._szMicLive&&window._szMicLive()){ setTimeout(cfTick,900); return; } // mic live: wait it out, don't burn a try
     cfTries++;
     let done=false;
     try{
       if(kind==="yt"){
         const st=player.getPlayerState();
-        if(st===1)done=true;
-        else if(st!==3){ try{ if(WEBCTX&&!soundOn){ player.mute(); }else{ player.unMute(); player.setVolume(100); } player.playVideo(); }catch(e){} }
+        if(st===1){ done=true; try{ cfRevealPreview(card); }catch(e){} }
+        else{ try{ if(WEBCTX&&!soundOn){ player.mute(); }else{ player.unMute(); player.setVolume(100); } player.playVideo(); }catch(e){} } /* drive through BUFFERING too: ad state sits at 3, and playVideo is what starts the show when the ad ends */
       }else if(kind==="vm"){
         player.getPaused().then(paused=>{
           if(paused&&stillMine()){ try{ player.setVolume(WEBCTX&&!soundOn?0:1); const p3=player.play(); if(p3&&p3.catch)p3.catch(()=>{}); }catch(e){} }
@@ -7997,7 +8007,19 @@ function cfPaintBar(){
      preview must be visible — covers a PLAYING transition the event
      handlers missed. */
   try{
-    if(cfPlayerKind==="yt"&&cfPlayer&&cfPlayer.getPlayerState&&cfPlayer.getPlayerState()===1)cfRevealPreview(card);
+    if(cfPlayerKind==="yt"&&cfPlayer&&cfPlayer.getPlayerState){
+      const _st=cfPlayer.getPlayerState();
+      const _cur=(cfPlayer.getCurrentTime&&cfPlayer.getCurrentTime())||0;
+      if(_st===1||_cur>0.5)cfRevealPreview(card); // ad time advancing counts: picture is playing under the poster
+      /* AUTOPLAY KEEPER (2026-12-28): a settled paused/cued player on the
+         active card re-drives itself — scrolling to a card always starts
+         it, and the show starts when an ad ends. User pause (cf-paused)
+         and a live mic are never fought. */
+      else if((_st===-1||_st===2||_st===5)&&!card.classList.contains("cf-paused")&&!(window._szMicLive&&window._szMicLive())&&Date.now()-(card._cfDriveAt||0)>900){
+        card._cfDriveAt=Date.now();
+        try{ if(WEBCTX&&!soundOn)cfPlayer.mute(); else{ cfPlayer.unMute(); cfPlayer.setVolume(100); } cfPlayer.playVideo(); }catch(e){}
+      }
+    }
     else if(cfPlayerKind==="archive"){ const v=card.querySelector("video.cfprev"); if(v&&v.readyState>=3&&v.currentTime>0)cfRevealPreview(card); }
   }catch(e){}
   const dur=cfBarDur(bar), cur=cfBarCur(bar);
@@ -8206,6 +8228,10 @@ function cfSyncCounts(){
     const top=sc?sc.scrollTop:0, ptop=pane?pane.scrollTop:0;
     const moved=(top!==_cfPollTop||ptop!==_cfPollPaneTop);
     _cfPollTop=top; _cfPollPaneTop=ptop;
+    /* dead-active recovery (2026-12-28): an active card whose preview
+       element is gone can never restart (cfActivate no-ops on the same
+       card) — clear it so the picker mounts a fresh autoplay. */
+    if(cfActive&&!cfActive.querySelector("iframe.cfprev,video.cfprev"))cfStopPreview();
     if(moved||!cfActive)cfRecompute();
   }catch(e){} },1500);
 })();
@@ -10671,10 +10697,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1798162063"></script>
+<script src="js/folders.js?v=1798476193"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1798162063"></script>
+<script src="js/guide.js?v=1798476193"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11488,10 +11514,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1798162063"></script>
-<script src="js/shortz-live.js?v=1798162063"></script>
-<script src="js/games.js?v=1798162063"></script>
-<script src="js/podcasts.js?v=1798162063"></script>
+<script src="js/streaming.js?v=1798476193"></script>
+<script src="js/shortz-live.js?v=1798476193"></script>
+<script src="js/games.js?v=1798476193"></script>
+<script src="js/podcasts.js?v=1798476193"></script>
 <script>
 
 
@@ -12026,7 +12052,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1798162063"></script>
+<script src="js/swipe.js?v=1798476193"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -14276,8 +14302,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1798162063"></script>
-<script src="js/agent.js?v=1798162063"></script>
+<script src="js/live-sports.js?v=1798476193"></script>
+<script src="js/agent.js?v=1798476193"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a
