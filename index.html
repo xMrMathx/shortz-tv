@@ -2578,7 +2578,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1798823506"></script>
+<script src="catalog-boot.js?v=1798826326"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2589,7 +2589,7 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1798823506";
+window.__SZ_BUILD = "1798826326";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
@@ -3018,11 +3018,12 @@ async function authEnsureUser(auth,opts){
    3. Reports go to Firebase (directory/<uid>/blocked/<vid>) for catalog-wide removal.
    4. A daily cron pulls reported episodes from the catalog (drops series <3 eps).
    Transient errors (2, 5, ...) keep the old retry behavior. */
-const _sessBlocked={};
+const _sessBlocked={};try{const _b=JSON.parse(localStorage.getItem("sz_blocked_vids")||"{}");Object.assign(_sessBlocked,_b);}catch(e){}
 function isVidBlocked(vid){ try{return !!(vid&&_sessBlocked[vid]);}catch(e){return false;} }
 function markVidBlocked(vid,code){
-  try{_sessBlocked[vid]={code:code,ts:Date.now()};}catch(e){}
+  try{_sessBlocked[vid]={code:code,ts:Date.now()};const k=Object.keys(_sessBlocked);if(k.length>2000)k.slice(0,k.length-2000).forEach(x=>delete _sessBlocked[x]);localStorage.setItem("sz_blocked_vids",JSON.stringify(_sessBlocked));}catch(e){}
 }
+function cfSkipDead(card,vid,code){try{if(vid){markVidBlocked(vid,code||100);reportBlockedVid(vid,code||100);}const t=card&&byId(card.dataset.id);card._cfDeadN=(card._cfDeadN||0)+1;if(t&&(t.episodes||[]).some(e=>e.url&&!isVidBlocked(ytId(e.url)))&&card._cfDeadN<4&&typeof cfAdvanceEp==="function"){cfAdvanceEp(card);return;}const nx=card&&(card.nextElementSibling||card.previousElementSibling);cfStopPreview();if(nx&&nx.scrollIntoView){nx.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{try{cfActivate(nx);}catch(e){}},450);}}catch(e){try{cfStopPreview();}catch(_){}}}
 async function reportBlockedVid(vid,code){
   try{
     if(!FIREBASE_READY||!window.firebase)return;
@@ -6228,7 +6229,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1798823506";
+const BUILD="1798826326";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -7410,8 +7411,10 @@ var cfPlayer=null, cfPlayerKind=null;
 function cfEpUrl(t){
   if(!t)return "";
   const pick=t._cfEp;
-  if(pick&&pick.url)return pick.url;
-  return t.url||((t.episodes&&t.episodes[0]&&t.episodes[0].url)||"");
+  if(pick&&pick.url&&!isVidBlocked(ytId(pick.url)))return pick.url;
+  if(t.url&&!isVidBlocked(ytId(t.url)))return t.url;
+  const e=(t.episodes||[]).find(x=>x.url&&!isVidBlocked(ytId(x.url)));
+  return (e&&e.url)||t.url||"";
 }
 /* PREVIEWS start soft (black-start fix, 2026-12-02): a card preview is a
    first-frame race — "large" (480p) paints in ~a second on a phone while
@@ -7419,7 +7422,7 @@ function cfEpUrl(t){
    (szArmSharpen, armed on every preview ready) steps a proven player back
    up to hd1080 after 6s of sustained playback, so the crown survives.
    The STAGE keeps szStartVq() — an explicit watch starts at the crown. */
-function szPreviewVq(){ return "large"; }
+function szPreviewVq(){ return "medium"; }
 function cfPreviewSrc(t){
   const u=cfEpUrl(t);
   if(!u)return "";
@@ -7483,7 +7486,7 @@ function cfPrewarmCard(card,playMuted){
     if(!card||card===cfActive||!card.isConnected)return;
     if(homeMode!=="cards"||curView!=="home"||document.hidden)return;
     const t=byId(card.dataset.id); if(!t)return;
-    const vid=ytId(cfEpUrl(t)); if(!vid)return; // YouTube only; archive/vimeo keep the cold path
+    const vid=ytId(cfEpUrl(t)); if(!vid||isVidBlocked(vid))return; // YouTube only; archive/vimeo keep the cold path
     if(card._cfWarm&&card._cfWarm.vid===vid&&card._cfWarm.fr.isConnected){
       const w=card._cfWarm;
       if(w.player){ try{ w.player.mute(); if(playMuted)w.player.playVideo(); else w.player.pauseVideo(); }catch(e){} }
@@ -7508,6 +7511,7 @@ function cfPrewarmCard(card,playMuted){
     const mk=()=>{ try{
       if(card._cfWarm!==w||!fr.isConnected)return;
       w.player=new YT.Player(fr,{events:{
+        onError:(e)=>{ if(e.data===100||e.data===101||e.data===150){ markVidBlocked(vid,e.data); reportBlockedVid(vid,e.data); if(cfActive===card)cfSkipDead(card,vid,e.data); else cfDestroyWarm(card); } },
         onReady:(e)=>{ w.ready=true; try{ e.target.mute(); if(cfActive===card){ /* adopted before ready */ } else if(playMuted)e.target.playVideo(); else e.target.pauseVideo(); }catch(err){} },
         onStateChange:(e)=>{
           if(cfActive===card){ // adopted: normal active-card behavior
@@ -7553,7 +7557,7 @@ function cfAdoptWarm(card,t){
   cfPlayerKind="yt"; cfPlayer=w.player||null;
   let st=-1; try{ if(w.player)st=w.player.getPlayerState(); }catch(e){}
   if(st===1)cfRevealPreview(card); // already painting: poster lifts NOW
-  else setTimeout(()=>{ try{ if(cfActive===card&&w.fr.isConnected)cfRevealPreview(card); }catch(e){} },900);
+  else setTimeout(()=>{ try{ if(cfActive===card&&w.fr.isConnected&&!isVidBlocked(w.vid)){let ok=false;try{ok=w.player&&(w.player.getPlayerState()===1||w.player.getCurrentTime()>0);}catch(e){} if(ok)cfRevealPreview(card); else setTimeout(()=>{try{if(cfActive===card&&w.fr.isConnected&&!isVidBlocked(w.vid))cfRevealPreview(card);}catch(e){}},1500);} }catch(e){} },900);
   if(w.player){
     try{ szArmSharpen(w.player); }catch(e){}
     cfSoundArm("yt",w.player,card); // unmute (sound law) + play + watchdog
@@ -7676,7 +7680,7 @@ function cfActivate(card){
      autoplays on mount; if this card is still the active one after a
      short warm-up, lift the poster unconditionally — worst case it
      uncovers the player's own first frame, never a dead box. */
-  setTimeout(()=>{ try{ if(cfActive===card&&fr.isConnected)cfRevealPreview(card); }catch(e){} },1200);
+  setTimeout(()=>{ try{ if(cfActive===card&&fr.isConnected&&!isVidBlocked(ytId(au)))cfRevealPreview(card); }catch(e){} },1200);
   cfScheduleWarm();
   cfArmSound(card,t,fr);
 }
@@ -7705,7 +7709,7 @@ function cfArmSound(card,t,fr){
     const mk=()=>{try{
       if(!stillMine())return;
       cfPlayerKind="yt";
-      cfPlayer=new YT.Player(fr,{events:{onReady:(e)=>{ try{ szArmSharpen(e.target); }catch(err){} cfSoundArm("yt",e.target,card); },onStateChange:(e)=>{ if(e.data===1){ card._cfDeadN=0; try{ cfRevealPreview(card); }catch(err){} } else if(e.data===0){ try{ const d=e.target.getDuration(),c=e.target.getCurrentTime(); if(d>10&&c<d-5)return; }catch(err){} try{ cfAdvanceEp(card); }catch(err){} } }}});
+      cfPlayer=new YT.Player(fr,{events:{onError:(e)=>{ if(e.data===100||e.data===101||e.data===150)cfSkipDead(card,ytId(u),e.data); },onReady:(e)=>{ try{ szArmSharpen(e.target); }catch(err){} cfSoundArm("yt",e.target,card); },onStateChange:(e)=>{ if(e.data===1){ card._cfDeadN=0; try{ cfRevealPreview(card); }catch(err){} } else if(e.data===0){ try{ const d=e.target.getDuration(),c=e.target.getCurrentTime(); if(d>10&&c<d-5)return; }catch(err){} try{ cfAdvanceEp(card); }catch(err){} } }}});
       cfStallWatch(card,fr,cfPlayer);
     }catch(e){}};
     if(window.YT&&window.YT.Player)mk(); else ensureYT(mk);
@@ -7730,7 +7734,7 @@ function cfStallWatch(card,fr,player){
     if(n===1){
       try{ pl.setPlaybackQuality("large"); }catch(e){}
       try{ if(soundOn){ pl.unMute(); pl.setVolume(100); }else{ pl.mute(); } pl.playVideo(); }catch(e){}
-      setTimeout(tick,5000);
+      setTimeout(tick,3500);
     }else{
       try{
         card._cfDeadN=(card._cfDeadN||0)+1;
@@ -7740,7 +7744,7 @@ function cfStallWatch(card,fr,player){
       try{ cfStopPreview(); }catch(e){}
     }
   };
-  setTimeout(tick,5000);
+  setTimeout(tick,3500);
 }
 function cfSoundArm(kind,player,card){
   if(cfActive!==card)return;
@@ -10928,10 +10932,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1798823506"></script>
+<script src="js/folders.js?v=1798826326"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1798823506"></script>
+<script src="js/guide.js?v=1798826326"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11745,10 +11749,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1798823506"></script>
-<script src="js/shortz-live.js?v=1798823506"></script>
-<script src="js/games.js?v=1798823506"></script>
-<script src="js/podcasts.js?v=1798823506"></script>
+<script src="js/streaming.js?v=1798826326"></script>
+<script src="js/shortz-live.js?v=1798826326"></script>
+<script src="js/games.js?v=1798826326"></script>
+<script src="js/podcasts.js?v=1798826326"></script>
 <script>
 
 
@@ -12283,7 +12287,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1798823506"></script>
+<script src="js/swipe.js?v=1798826326"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -14533,8 +14537,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1798823506"></script>
-<script src="js/agent.js?v=1798823506"></script>
+<script src="js/live-sports.js?v=1798826326"></script>
+<script src="js/agent.js?v=1798826326"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a
