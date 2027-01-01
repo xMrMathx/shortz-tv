@@ -2116,6 +2116,65 @@ body.pod-on .pod-wrap{padding-bottom:calc(216px + env(safe-area-inset-bottom))}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
+
+/* ===== GALLERY x EDITORIAL (his approved mockup 2027-01-01) =====
+   No pills anywhere in the shell: categories are a numbered table,
+   search is an underlined line, Play is a square gold bar, bottom is a
+   straight Home/Browse/Live/Profile bar with a gold line on active. */
+:root{--bg:#070708;--bg2:#0c0c0e;--card:#111113;--line:rgba(255,255,255,.14);--gold:#d9a441}
+body{background:#070708}
+#topbar{background:rgba(7,7,8,.94);border-bottom:1px solid var(--line);padding:16px 20px 12px}
+.logo,.slogo{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:27px;letter-spacing:3px;color:#fff;text-transform:uppercase}
+.logo b,.slogo b{color:#d9a441;font-weight:400}
+.free-tag,.getapp-pill{border-radius:0!important;background:none!important;border:1px solid rgba(255,255,255,.25)!important;color:#f5efe4!important;box-shadow:none!important;letter-spacing:2px}
+.getapp-pill{color:#d9a441!important;border-color:#d9a441!important}
+#tabbar{background:rgba(7,7,8,.97);border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom);backdrop-filter:none}
+#tabbar .tab{flex:1;padding:10px 0 12px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9a958c;border-top:3px solid transparent}
+#tabbar .tab .ico{font-size:17px;margin-bottom:4px}
+#tabbar .tab.on,#tabbar .tab.szdoor.on,#tabbar .tab.szdoor.front{color:#fff;border-top-color:#d9a441;text-shadow:none}
+#tabbar .tab.on::after{display:none}
+.searchbar input{background:none;border:0;border-bottom:1px solid rgba(255,255,255,.35);border-radius:0;padding:13px 36px 13px 2px;font-size:16px}
+.searchbar input:focus{border-bottom-color:#d9a441;box-shadow:none}
+.br-head{padding:22px 20px 0;align-items:flex-end}
+.br-head h1{font-family:Georgia,serif;font-weight:400;font-size:34px;letter-spacing:1px}
+.browse-strip{counter-reset:szcat;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:18px 20px 6px;overflow:visible}
+.browse-strip-i{counter-increment:szcat;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 8px 13px 2px;color:#f5efe4;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;white-space:normal}
+.browse-strip-i::before{content:counter(szcat,decimal-leading-zero);color:#d9a441;font-size:11px;font-weight:800;margin-right:14px}
+.browse-strip-i.on{background:none;color:#d9a441;font-weight:800}
+.br-chips{gap:26px;padding:16px 20px 8px;border-bottom:1px solid var(--line);margin:0 0 6px}
+.br-chip{background:none;border:0;border-radius:0;padding:8px 0;color:#9a958c;font-size:13px;letter-spacing:1.5px;text-transform:uppercase}
+.br-chip.on{background:none;border:0;color:#fff;box-shadow:inset 0 -3px 0 #d9a441}
+.pill,.gp-pill,.gitem,.szlt{border-radius:0!important;background:none!important}
+.pill.on,.gitem.sel,.szlt.on{background:#d9a441!important;color:#111!important;border-color:#d9a441!important}
+.gp-pills{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.gp-pill{border:0;border-top:1px solid var(--line);padding:14px 4px;justify-content:space-between}
+.gtile,.gtile.gpop{border-radius:0!important}
+.fh-play,.prev-spot-btn,.store-spot-btn{border-radius:0!important;background:#d9a441!important;color:#111!important;letter-spacing:2px;text-transform:uppercase}
+#browseLanding .feat-hero{margin:14px 20px 8px;border-radius:0;height:300px}
+.feat-hero{border-radius:0}
+.fh-tag{border-radius:0;letter-spacing:3px;color:#d9a441}
+.award-head h3,.top10-head h3,.rowlabel h2,.cs-head h3{font-family:Georgia,serif;font-weight:400;font-size:23px;letter-spacing:1px}
+.award-sec,.top10-sec{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+.vcard .vthumb,.award-item img,.cs-item img{border-radius:0!important}
+.sz-watchmore{padding:24px 20px 4px}
+.sz-watchmore h2{font-size:58px;line-height:.95;font-weight:900;letter-spacing:-1px;color:#fff;text-transform:uppercase}
+.sz-watchmore h2 span{display:block;color:#d9a441}
+.sz-watchmore p{color:#9a958c;font-size:15px;margin-top:12px;line-height:1.5}
+.sz-gallery{padding:8px 20px 4px}
+.sz-gallery-h{letter-spacing:4px;font-size:12px;color:#9a958c;text-transform:uppercase;margin:18px 0 12px}
+.sz-gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sz-gallery-grid .vcard{width:100%}
+.sz-gallery-grid .vthumb{width:100%;height:auto;aspect-ratio:4/5}
+.sz-gallery-grid .vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.sz-live-row{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:16px 2px;border-top:1px solid var(--line);color:#fff;font-size:17px}
+.cfbtn,.cf-act,.actbtn{border-radius:0!important}
+.sz-playing{position:relative;overflow:hidden;background:#000;aspect-ratio:4/5}
+.sz-playing iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.sz-playing .vtitle{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;color:#fff;font-weight:800;text-shadow:0 2px 10px #000}
+.feat-slide iframe.sz-featvid{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.feat-slide .fh-in{z-index:2}
+.sz-live-row b{color:#ff3b30;font-size:12px;letter-spacing:2px}
+@media(min-width:1024px){.sz-gallery-grid{grid-template-columns:repeat(4,1fr)}.browse-strip{grid-template-columns:repeat(4,1fr)}}
 </style>
 <style>
 /* ============ PHONE SHIELD layout (only under html.sz-on) ============
@@ -2286,7 +2345,7 @@ try{
 <button id="rotexit" aria-label="Exit rotate" onclick="toggleRotate()">✕</button>
 <div id="app">
   <header id="topbar">
-    <div class="logo">SHORTZ <b>VS</b><sup style="font-size:.42em;font-weight:700;color:#c9c9d2;margin-left:2px;letter-spacing:0">TM</sup></div>
+    <div class="logo"><span style="color:#fff">Shortz</span> <b>VS</b><sup style="font-size:.42em;font-weight:700;color:#c9c9d2;margin-left:2px;letter-spacing:0">TM</sup></div>
     <nav id="deskNav">
       <button data-nav="home" class="on">Home</button>
       <button data-nav="browse">Discovery</button>
@@ -2306,7 +2365,7 @@ try{
   <!-- DESKTOP: fixed left sidebar (TikTok-web blueprint, Shortz VS branding).
        Hidden below 1024px — mobile keeps its own chrome. -->
   <nav id="sideBar" aria-label="Main navigation">
-    <div class="slogo">SHORTZ <b>VS</b><sup style="font-size:.42em;font-weight:700;color:#c9c9d2;margin-left:2px;letter-spacing:0">TM</sup></div>
+    <div class="slogo"><span style="color:#fff">Shortz</span> <b>VS</b><sup style="font-size:.42em;font-weight:700;color:#c9c9d2;margin-left:2px;letter-spacing:0">TM</sup></div>
     <div class="snav">
       <button data-nav="home" class="on"><span class="sico">🏠</span><span class="slab">Home</span></button>
       <button data-nav="browse"><span class="sico">🎬</span><span class="slab">Discovery</span></button>
@@ -2390,12 +2449,11 @@ try{
        tab is the TV Guide. Plain .tab (NOT a szdoor): it navigates to Profile
        and scrolls to the guide; the door stack never owns it. Icon is inline
        SVG, same as #tvBtn — the 📺 emoji vanished on his phone in a disc. -->
-  <nav id="tabbar">
-    <button class="tab szdoor" data-v="home" data-door="watch"><span class="ico">▶</span>Watch</button>
-    <button class="tab szdoor" data-v="browse" data-door="browse"><span class="ico">🧭</span>Browse</button>
-    <button id="guideBtn" class="tab guide-tab" data-v="profile" aria-label="Channel Guide"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5 12 8l3.5-4.5"/><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M10.4 11.3 15 14l-4.6 2.7z" fill="currentColor" stroke="none"/></svg></span>Guide</button>
-    <button class="tab szdoor" data-v="livehub" data-door="live"><span class="ico">🔴</span>Live</button>
-    <button class="tab szdoor" data-v="games" data-door="play"><span class="ico">🎮</span>Play</button>
+  <nav id="tabbar" aria-label="Main">
+    <button class="tab szdoor on" data-v="home" data-door="watch"><span class="ico">⌂</span>Home</button>
+    <button class="tab szdoor" data-v="browse" data-door="browse"><span class="ico">▦</span>Browse</button>
+    <button class="tab szdoor" data-v="livehub" data-door="live"><span class="ico">●</span>Live</button>
+    <button id="profileTab" class="tab" data-v="profile" aria-label="Profile"><span class="ico">○</span>Profile</button>
   </nav>
   <!-- voice popup: little bubble above the mic button (like a typing indicator) -->
   <div id="voicePop" aria-hidden="true">
@@ -2519,7 +2577,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1798821251"></script>
+<script src="catalog-boot.js?v=1798822348"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2530,7 +2588,7 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1798821251";
+window.__SZ_BUILD = "1798822348";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
@@ -3775,7 +3833,7 @@ document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{try{renderView(t.dat
    Profile + scroll to #tvGuide. The generic .tab handler above already
    renders Profile and flips the view; this only scrolls to the guide once
    the view is active (go() resets scroll to top first). */
-document.getElementById("guideBtn").addEventListener("click",()=>{
+var _gb=document.getElementById("guideBtn"); if(_gb)_gb.addEventListener("click",()=>{
   setTimeout(()=>{ try{ const g=document.getElementById("tvGuide"); if(g) g.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} },160);
 });
 
@@ -6169,7 +6227,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1798821251";
+const BUILD="1798822348";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -9172,6 +9230,7 @@ function featRender(){
   void track.offsetWidth; // reflow so the next transform animates
   track.style.transition="";
   track.querySelectorAll(".feat-slide[data-id]").forEach(sl=>bindHoldToLike(sl,sl.dataset.id));
+  try{const cur=track.children[1],ct=byId(ids[1]);const cid=ct&&typeof ytId==="function"?ytId((ct.episodes&&ct.episodes[0]&&ct.episodes[0].url)||ct.url||""):"";if(cur&&cid&&curView==="browse"){const fr=document.createElement("iframe");fr.className="sz-featvid";fr.src="https://www.youtube.com/embed/"+cid+"?autoplay=1&mute=1&loop=1&playlist="+cid+"&playsinline=1&rel=0&modestbranding=1&controls=0";fr.setAttribute("allow","autoplay; encrypted-media");cur.insertBefore(fr,cur.firstChild);}}catch(e){}
 }
 function featGo(d,animate){
   const track=document.querySelector("#featTrack"); if(!track)return false;
@@ -9184,7 +9243,7 @@ function featGo(d,animate){
   featGo._t=setTimeout(featRender,340);
   return true;
 }
-function featAuto(){ featStop(); featTimer=setInterval(()=>{ if(curView!=="browse"||document.hidden)return; const vb=$("#view-browse"); if(vb&&(vb.classList.contains("genre-filtered")||vb.classList.contains("searching")))return; featGo(1); },3000); }
+function featAuto(){ featStop(); featTimer=setInterval(()=>{ if(curView!=="browse"||document.hidden)return; const vb=$("#view-browse"); if(vb&&(vb.classList.contains("genre-filtered")||vb.classList.contains("searching")))return; featGo(1); },12000); }
 function featStop(){ if(featTimer){clearInterval(featTimer);featTimer=null;} }
 function featBegin(){ featIdx=0; featRender(); featBindDrag(); featAuto(); }
 function featBindDrag(){
@@ -9614,6 +9673,9 @@ function renderBrowseLanding(){
       <button class="br-chip" data-chip="awards">Award winners</button>
       <button class="br-chip" data-chip="creators">Creators</button>
     </div>
+    <div class="sz-watchmore"><h2>Watch <span>More.</span></h2><p>Tap a picture to open it. Tap Live below to see who is streaming now.</p></div>
+    <div class="sz-gallery"><div class="sz-gallery-h">The Gallery — New &amp; Live</div><div class="sz-gallery-grid" id="szGalleryGrid"></div>
+    <button class="sz-live-row" id="szLiveRow"><span>Zero Ops streamers</span><b>● LIVE</b></button></div>
     <div class="feat-hero" id="featHero"><div class="feat-track" id="featTrack"></div></div>
     <div class="wrap"><div class="award-sec" id="discCwSec" style="display:none">
       <div class="award-head"><h3>Continue watching</h3><button data-all style="margin-left:auto;background:none;border:0;color:#f6c945;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit">See all</button></div>
@@ -9672,6 +9734,7 @@ function renderBrowseLanding(){
     </div></div>`;
   $("#view-browse").classList.remove("genre-filtered"); // the landing is never genre-filtered
   $("#view-browse").classList.remove("searching"); // a cleared search must not leave the landing's hero/Top 10 hidden (his bug 2026-11-06)
+  try{ const gg=document.getElementById("szGalleryGrid"); try{buildCatalogIndexes()}catch(e){} const ids=["stv-79628","stv-79627","stv-79647","stv-79626"]; const gt=ids.map(id=>byId(id)).filter(Boolean); if(gg&&gt.length){gg.innerHTML=gt.map(t=>cardHTML(t)).join(""); bindCards(gg);} const lr=document.getElementById("szLiveRow"); if(lr)lr.onclick=()=>{try{szDoor("live")}catch(e){go("streaming")}}; }catch(e){}
   bindBrowseStrip($("#view-browse"));
   bindCfCards($("#view-browse"));
   try{ featBegin(); }catch(e){}
@@ -10697,10 +10760,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1798821251"></script>
+<script src="js/folders.js?v=1798822348"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1798821251"></script>
+<script src="js/guide.js?v=1798822348"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11514,10 +11577,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1798821251"></script>
-<script src="js/shortz-live.js?v=1798821251"></script>
-<script src="js/games.js?v=1798821251"></script>
-<script src="js/podcasts.js?v=1798821251"></script>
+<script src="js/streaming.js?v=1798822348"></script>
+<script src="js/shortz-live.js?v=1798822348"></script>
+<script src="js/games.js?v=1798822348"></script>
+<script src="js/podcasts.js?v=1798822348"></script>
 <script>
 
 
@@ -12052,7 +12115,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1798821251"></script>
+<script src="js/swipe.js?v=1798822348"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -14302,8 +14365,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1798821251"></script>
-<script src="js/agent.js?v=1798821251"></script>
+<script src="js/live-sports.js?v=1798822348"></script>
+<script src="js/agent.js?v=1798822348"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a
@@ -15828,6 +15891,7 @@ function szSync() {
   });
   var pb = document.getElementById('profileBtn');
   if (pb) pb.classList.toggle('on', szProfileOpen);
+  var pt=document.getElementById('profileTab'); if(pt)pt.classList.toggle('on',szProfileOpen||curView==='profile');
   szEnsureLiveTabs();
   refreshProfileBtn();
 }
@@ -15888,6 +15952,7 @@ document.querySelectorAll('.szdoor').forEach(function (b) {
 });
 var _szPb = document.getElementById('profileBtn');
 if (_szPb) szTap(_szPb, function () { szProfileTap(); });
+var _szPt=document.getElementById('profileTab'); if(_szPt){_szPt.onclick=null; szTap(_szPt,function(){szProfileTap();});}
 var _szStripsBox = document.getElementById('szStrips');
 if (_szStripsBox) {
   var _stripDown = 0;
