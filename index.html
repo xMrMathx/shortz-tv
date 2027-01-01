@@ -182,7 +182,8 @@ body.feedfull #cfeedInner{padding-top:calc(66px + env(safe-area-inset-top))}
 .cfcard{background:#101013;border:1px solid #232328;border-radius:16px;overflow:hidden;flex:none}
 /* PERF: home-feed cards far offscreen skip layout/paint until near the viewport */
 #cfeed .cfcard{content-visibility:auto;contain-intrinsic-size:auto 400px}
-#cfeed .cfcard.playing{content-visibility:visible} /* 2026-12-28 his report: ad heard, picture never paints — the PLAYING card must never be paint-skipped; offscreen cards keep the speed win */
+#view-browse .cfcard,#view-genre .cfcard{content-visibility:auto;contain-intrinsic-size:auto 400px}
+#cfeed .cfcard.playing,#cfeed .cfcard.cf-warm{content-visibility:visible} /* 2026-12-28 his report: ad heard, picture never paints — the PLAYING card must never be paint-skipped; offscreen cards keep the speed win */
 .award-item,.top10-item{content-visibility:auto;contain-intrinsic-size:160px 270px}
 .cfcard.playing{border-color:rgba(255,255,255,.16);box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .cfmedia{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer;overflow:hidden}
@@ -2577,7 +2578,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1798822348"></script>
+<script src="catalog-boot.js?v=1798823506"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2588,7 +2589,7 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1798822348";
+window.__SZ_BUILD = "1798823506";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
@@ -2634,7 +2635,7 @@ window.SHORTZ_CATALOG_READY = (function(){
   if(window.__SZ_BOOT){
     var idleFetch = function(){
       if(!window.__SZ_BOOT) return; // already full
-      fetch("https://xmrmathx.github.io/shortz-tv/catalog-slim.json?v=" + encodeURIComponent(window.__SZ_BUILD || ""), {cache: "no-store"})
+      fetch("https://xmrmathx.github.io/shortz-tv/catalog-slim.json?v=" + encodeURIComponent(window.__SZ_BUILD || ""))
         .then(function(r){ if(!r.ok) throw 0; return r.json(); })
         .then(function(data){ window.__szSpliceFull(data); })
         .catch(function(){ /* offline: boot catalog stays */ });
@@ -2657,7 +2658,7 @@ window.SHORTZ_CATALOG_READY = (function(){
     // re-fetch still runs whenever the page is stale or the bundle is empty.
     if (window.SHORTZ_CATALOG && window.SHORTZ_CATALOG.length > 0 && String(ver) === String(window.__SZ_BUILD || "")) return null;
     var url = "https://xmrmathx.github.io/shortz-tv/catalog-slim.json?v=" + encodeURIComponent(ver);
-    return fetch(url, {cache: "no-store"}).then(function(r){
+    return fetch(url).then(function(r){
       if (!r.ok) throw 0;
       return r.json();
     });
@@ -5357,7 +5358,7 @@ function szArmSharpen(player){
     if(!_szSoftPlayers.has(player)){ clearInterval(iv); return; }
     let st=-1;
     try{ st=player.getPlayerState(); }catch(e){ _szSoftPlayers.delete(player); clearInterval(iv); return; }
-    if(st===1){ held+=2; if(held>=6){ try{ player.setPlaybackQuality("hd1080"); }catch(e){} _szSoftPlayers.delete(player); clearInterval(iv); } }
+    if(st===1){ held+=2; if(held===2){ try{ player.setPlaybackQuality("large"); }catch(e){} } if(held>=6){ try{ player.setPlaybackQuality("hd1080"); }catch(e){} _szSoftPlayers.delete(player); clearInterval(iv); } }
     else if(st===3){ /* BUFFERING: neither proof nor failure — hold the count */ }
     else held=0;
   },2000);
@@ -6227,7 +6228,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1798822348";
+const BUILD="1798823506";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -7320,7 +7321,7 @@ function cfCardHTML(t){
   const lc=(window.Likes&&Likes.cache)?likesCount(t.id):0;
   return `<article class="cfcard" data-id="${t.id}">
     <div class="cfmedia" data-cf-media style="background:${szArtBgC(t)}">
-      ${art?`<img class="cfart" src="${art}" alt="" loading="lazy" decoding="async" onerror="szImgErr(this)">`:""}
+      ${art?`<img class="cfart" src="${art}" alt="" loading="lazy" decoding="async" fetchpriority="low" onerror="szImgErr(this)">`:""}
       ${badge?`<span class="cfbadge">${badge}</span>`:""}
       ${dur?`<span class="cfdur">${dur}</span>`:""}
       <span class="cfplay">▶</span>
@@ -7369,7 +7370,7 @@ function cfAppendCards(batch){
 }
 function buildCardFeed(){
   const inner=$("#cfeedInner"); if(!inner)return;
-  cfStopPreview();
+  cfStopPreview(true);
   try{ if(cfLineup.length)likesDetach(cfLineup.map(t=>t.id)); }catch(e){} // outgoing lineup's listeners end with it
   cfLineup=[];
   inner.innerHTML="";
@@ -7445,6 +7446,131 @@ function cfPreviewSrc(t){
    playing — the wait still reads as a still, never as a dead player,
    and the reveal only ever lifts art off a picture that is already
    painting. */
+
+/* ===== FLUIDITY ENGINE (2027-01-01, his report: swipe lands on cover
+   art, video takes a second to load/play; before, it played right
+   away). Root cause: every swipe destroyed the old YouTube player
+   and built a brand-new iframe from zero — player load + manifest +
+   first buffer all sat behind the poster. Now the NEXT card in the
+   swipe direction is prewarmed in place (muted, playing behind its
+   poster, soft quality), the previous card's player is parked
+   muted/paused instead of destroyed, and activation ADOPTS the warm
+   player: unmute + reveal, no reload (moving an iframe reloads it,
+   so warm players are born inside their own card and never move).
+   Pool is capped at active ±1 so a 4GB phone never carries more
+   than 3 decoders, only 2 of them moving. One-audio law holds:
+   warm/parked players are muted on every state change until adopted. */
+var cfScrollDir=1, cfWarmTimer=0;
+function cfWarmVid(card){ try{ const t=byId(card.dataset.id); return t?ytId(cfEpUrl(t)):""; }catch(e){ return ""; } }
+function cfDestroyWarm(card){
+  if(!card||!card._cfWarm)return;
+  const w=card._cfWarm; card._cfWarm=null;
+  try{ if(w.player){ try{w.player.mute();}catch(e){} try{w.player.destroy();}catch(e){} } }catch(e){}
+  try{ if(w.fr)w.fr.remove(); }catch(e){}
+  try{ card.classList.remove("cf-warm"); }catch(e){}
+}
+function cfPruneWarm(){
+  try{
+    const keep=new Set();
+    if(cfActive){ keep.add(cfActive);
+      if(cfActive.nextElementSibling)keep.add(cfActive.nextElementSibling);
+      if(cfActive.previousElementSibling)keep.add(cfActive.previousElementSibling); }
+    document.querySelectorAll("#cfeed .cfcard.cf-warm").forEach(c=>{ if(!keep.has(c))cfDestroyWarm(c); });
+  }catch(e){}
+}
+function cfPrewarmCard(card,playMuted){
+  try{
+    if(!card||card===cfActive||!card.isConnected)return;
+    if(homeMode!=="cards"||curView!=="home"||document.hidden)return;
+    const t=byId(card.dataset.id); if(!t)return;
+    const vid=ytId(cfEpUrl(t)); if(!vid)return; // YouTube only; archive/vimeo keep the cold path
+    if(card._cfWarm&&card._cfWarm.vid===vid&&card._cfWarm.fr.isConnected){
+      const w=card._cfWarm;
+      if(w.player){ try{ w.player.mute(); if(playMuted)w.player.playVideo(); else w.player.pauseVideo(); }catch(e){} }
+      return;
+    }
+    if(card._cfWarm)cfDestroyWarm(card);
+    if(!t._epsReady&&epsN(t)>1&&!(t._cfEp&&t._cfEp.url)){
+      ensureEps(t).then(()=>{ if(card.isConnected&&cfActive!==card)cfPrewarmCard(card,playMuted); });
+      return;
+    }
+    const media=card.querySelector("[data-cf-media]"); if(!media)return;
+    const fr=document.createElement("iframe");
+    fr.className="cfprev cfprewarm";
+    fr.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
+    fr.setAttribute("allow","autoplay; fullscreen; encrypted-media; picture-in-picture");
+    fr.setAttribute("title","Shortz VS preview");
+    fr.src="https://www.youtube.com/embed/"+vid+"?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&controls=0&disablekb=1&fs=0&enablejsapi=1&vq=medium";
+    media.appendChild(fr);
+    card.classList.add("cf-warm");
+    const w={fr:fr,player:null,vid:vid,ready:false};
+    card._cfWarm=w;
+    const mk=()=>{ try{
+      if(card._cfWarm!==w||!fr.isConnected)return;
+      w.player=new YT.Player(fr,{events:{
+        onReady:(e)=>{ w.ready=true; try{ e.target.mute(); if(cfActive===card){ /* adopted before ready */ } else if(playMuted)e.target.playVideo(); else e.target.pauseVideo(); }catch(err){} },
+        onStateChange:(e)=>{
+          if(cfActive===card){ // adopted: normal active-card behavior
+            if(e.data===1){ card._cfDeadN=0; try{ cfRevealPreview(card); }catch(err){} }
+            else if(e.data===0){ try{ const d=e.target.getDuration(),c=e.target.getCurrentTime(); if(d>10&&c<d-5)return; }catch(err){} try{ cfAdvanceEp(card); }catch(err){} }
+            return;
+          }
+          try{ e.target.mute(); }catch(err){} // one-audio law, always
+          if(e.data===0){ try{ e.target.seekTo(0,true); e.target.pauseVideo(); }catch(err){} }
+        }}});
+    }catch(e){} };
+    if(window.YT&&window.YT.Player)mk(); else ensureYT(mk);
+  }catch(e){}
+}
+function cfScheduleWarm(){
+  clearTimeout(cfWarmTimer);
+  cfWarmTimer=setTimeout(()=>{ try{
+    if(!cfActive||homeMode!=="cards"||curView!=="home")return;
+    cfPruneWarm();
+    const next=cfActive.nextElementSibling, prev=cfActive.previousElementSibling;
+    const ahead=cfScrollDir>=0?next:prev, behind=cfScrollDir>=0?prev:next;
+    if(ahead)cfPrewarmCard(ahead,true);   // swipe target: already moving, muted, behind poster
+    if(behind)cfPrewarmCard(behind,false); // swipe-back: loaded + paused
+    // episode packs for ±2 so activation never defers on a pack fetch
+    [next&&next.nextElementSibling,prev&&prev.previousElementSibling].forEach(c=>{
+      if(c){ const t=byId(c.dataset.id); if(t&&!t._epsReady)ensureEps(t); } });
+  }catch(e){} },250);
+}
+function cfAdoptWarm(card,t){
+  const w=card._cfWarm;
+  if(!w||!w.fr||!w.fr.isConnected)return false;
+  const vid=ytId(cfEpUrl(t));
+  if(!vid||w.vid!==vid){ cfDestroyWarm(card); return false; }
+  card._cfWarm=null;
+  card.classList.remove("cf-warm");
+  const media=card.querySelector("[data-cf-media]"); if(!media)return false;
+  try{ media.classList.remove("cf-revealed"); }catch(e){}
+  card.classList.add("playing");
+  cfActive=card;
+  try{szNotePipAspect()}catch(e){}
+  cfBarWake(card);
+  cfArmWatchCredit(card,t);
+  cfPlayerKind="yt"; cfPlayer=w.player||null;
+  let st=-1; try{ if(w.player)st=w.player.getPlayerState(); }catch(e){}
+  if(st===1)cfRevealPreview(card); // already painting: poster lifts NOW
+  else setTimeout(()=>{ try{ if(cfActive===card&&w.fr.isConnected)cfRevealPreview(card); }catch(e){} },900);
+  if(w.player){
+    try{ szArmSharpen(w.player); }catch(e){}
+    cfSoundArm("yt",w.player,card); // unmute (sound law) + play + watchdog
+    cfStallWatch(card,w.fr,w.player);
+  }else{
+    // player object still landing: its onReady sees cfActive===card;
+    // arm sound once it exists
+    let tries=0; const iv=setInterval(()=>{ tries++;
+      if(cfActive!==card||tries>20){ clearInterval(iv); return; }
+      if(w.player){ clearInterval(iv); cfPlayer=w.player; cfPlayerKind="yt";
+        try{ szArmSharpen(w.player); }catch(e){}
+        cfSoundArm("yt",w.player,card); cfStallWatch(card,w.fr,w.player); }
+    },200);
+  }
+  cfScheduleWarm();
+  return true;
+}
 function cfRevealPreview(card){
   if(!card)return;
   try{
@@ -7480,6 +7606,7 @@ function cfActivate(card){
       if(near||!cfActive||(cfPresentLock&&cfPresentLock.card===card))cfActivate(card); }); return; }
   }
   cfStopPreview();
+  if(cfAdoptWarm(card,t))return; // fluidity: warm player adopted, no reload
   const media=card.querySelector("[data-cf-media]"); if(!media)return;
   try{ media.classList.remove("cf-revealed"); }catch(e){} // fresh mount: the poster covers again until this preview plays
   const au=cfEpUrl(t);
@@ -7524,6 +7651,7 @@ function cfActivate(card){
     cfPlayerKind="archive"; cfPlayer=makeArchivePlayer(v);
     try{ const _vid=vidOf(au); if(_vid)maybeResume({_vid:_vid,_seekDone:false,querySelector:()=>null},cfPlayer); }catch(e){} // continuity
     try{ const p=v.play(); if(p&&p.catch)p.catch(()=>{ if(cfActive===card){ try{ v.muted=true; const p2=v.play(); if(p2&&p2.catch)p2.catch(()=>{}); }catch(e){} } }); }catch(e){}
+    cfScheduleWarm();
     return;
   }
   const src=cfPreviewSrc(t); if(!src)return;
@@ -7548,7 +7676,8 @@ function cfActivate(card){
      autoplays on mount; if this card is still the active one after a
      short warm-up, lift the poster unconditionally — worst case it
      uncovers the player's own first frame, never a dead box. */
-  setTimeout(()=>{ try{ if(cfActive===card&&fr.isConnected)cfRevealPreview(card); }catch(e){} },2800);
+  setTimeout(()=>{ try{ if(cfActive===card&&fr.isConnected)cfRevealPreview(card); }catch(e){} },1200);
+  cfScheduleWarm();
   cfArmSound(card,t,fr);
 }
 /* wrap the preview iframe in a player object and drive its sound,
@@ -7778,8 +7907,8 @@ function cfBarWake(card){
   clearTimeout(card._barT);
   card._barT=setTimeout(()=>{ try{ card.classList.remove("bar-on"); }catch(e){} },2600);
 }
-function cfStopPreview(){
-  if(!cfActive)return;
+function cfStopPreview(hard){
+  if(!cfActive){ if(hard)try{ document.querySelectorAll("#cfeed .cfcard.cf-warm").forEach(c=>cfDestroyWarm(c)); }catch(e){} return; }
   cfCapturePosSync(); // continuity: bank the position before teardown, every exit path
   if(cfPlayerKind==="vm")cfCapturePos(); // Vimeo is async — best-effort bank alongside
   clearTimeout(cfActive._barT); cfActive.classList.remove("bar-on");
@@ -7787,13 +7916,32 @@ function cfStopPreview(){
   // silence + release the player object first (guide: tgWatchEnd).
   // YT.Player.destroy() removes its iframe; the explicit sweep below
   // covers the not-yet-wrapped and non-API cases.
+  /* FLUIDITY park: staying in the card feed, the outgoing YouTube
+     player is muted + paused and kept in its card for an instant
+     swipe-back, instead of destroyed and rebuilt from zero. Leaving
+     the feed (stage/detail/hidden/rebuild) hard-destroys + prunes. */
+  const _park=!hard&&homeMode==="cards"&&curView==="home"&&!document.hidden&&cfPlayerKind==="yt"&&!!cfPlayer;
+  let _parked=false;
   try{
-    if(cfPlayerKind==="yt"&&cfPlayer){ try{cfPlayer.mute();}catch(e){} try{cfPlayer.stopVideo();}catch(e){} try{cfPlayer.destroy();}catch(e){} }
-    else if(cfPlayerKind==="vm"&&cfPlayer){ try{cfPlayer.setVolume(0);}catch(e){} try{cfPlayer.pause();}catch(e){} try{cfPlayer.unload();}catch(e){} }
-    else if(cfPlayerKind==="archive"&&cfPlayer){ try{cfPlayer.destroy();}catch(e){} } // shim destroy pauses + removes the <video>
+    if(_park){
+      const _fr=cfActive.querySelector("iframe.cfprev");
+      const _vid=cfWarmVid(cfActive);
+      if(_fr&&_vid){
+        if(cfPlayer){ try{cfPlayer.mute();}catch(e){} try{cfPlayer.pauseVideo();}catch(e){} }
+        cfActive._cfWarm={fr:_fr,player:cfPlayer,vid:_vid,ready:!!cfPlayer};
+        cfActive.classList.add("cf-warm");
+        _parked=true;
+      }
+    }
+    if(!_parked){
+      if(cfPlayerKind==="yt"&&cfPlayer){ try{cfPlayer.mute();}catch(e){} try{cfPlayer.stopVideo();}catch(e){} try{cfPlayer.destroy();}catch(e){} }
+      else if(cfPlayerKind==="vm"&&cfPlayer){ try{cfPlayer.setVolume(0);}catch(e){} try{cfPlayer.pause();}catch(e){} try{cfPlayer.unload();}catch(e){} }
+      else if(cfPlayerKind==="archive"&&cfPlayer){ try{cfPlayer.destroy();}catch(e){} } // shim destroy pauses + removes the <video>
+    }
   }catch(e){}
   cfPlayer=null; cfPlayerKind=null;
-  try{ cfActive.querySelectorAll("iframe,video.cfprev").forEach(f=>f.remove()); }catch(e){}
+  if(!_parked)try{ cfActive.querySelectorAll("iframe,video.cfprev").forEach(f=>f.remove()); }catch(e){}
+  if(hard)try{ document.querySelectorAll("#cfeed .cfcard.cf-warm").forEach(c=>cfDestroyWarm(c)); }catch(e){}
   try{ cfActive.classList.remove("playing"); }catch(e){}
   try{ const _m=cfActive.querySelector("[data-cf-media]"); if(_m)_m.classList.remove("cf-revealed"); }catch(e){} // poster returns for the next activation
   cfActive=null;
@@ -7801,7 +7949,7 @@ function cfStopPreview(){
 /* the card nearest the scroll container's center is the one that plays */
 function cfRecompute(){
   if(window.__swiping)return; // mid-slide: previews must not cycle under the finger
-  if(homeMode!=="cards"||curView!=="home"||document.hidden||piaActive){ cfStopPreview(); return; }
+  if(homeMode!=="cards"||curView!=="home"||document.hidden||piaActive){ cfStopPreview(true); return; }
   const sc=$("#cfeed"); if(!sc)return;
   // HUB TRUTH (2026-10-15, his recording): in the Everything hub,
   // curView only changes at rest-entry — a parked or crawled ring can
@@ -7838,21 +7986,20 @@ function cfRecompute(){
   // old full scan grew with every card ever dealt. If the window holds no
   // visible card (hard jump, pane switch), fall back to the full scan, so
   // activation picks exactly the same card as before.
-  const _cfAll=sc.querySelectorAll(".cfcard");
   let _cfWin=false;
-  if(cfActive&&_cfAll.length>25){
-    let ai=-1; for(let i=0;i<_cfAll.length;i++){ if(_cfAll[i]===cfActive){ai=i;break;} }
-    if(ai>=0){
-      const lo=Math.max(0,ai-12), hi=Math.min(_cfAll.length-1,ai+12);
-      for(let i=lo;i<=hi;i++)_cfScan(_cfAll[i]);
-      _cfWin=!!best;
-    }
+  if(cfActive&&cfActive.isConnected){
+    // fluidity: walk siblings ±6 instead of scanning every card ever dealt
+    let _n=cfActive; _cfScan(_n);
+    for(let i=0;i<6&&_n.nextElementSibling;i++){ _n=_n.nextElementSibling; if(_n.classList.contains("cfcard"))_cfScan(_n); }
+    _n=cfActive;
+    for(let i=0;i<6&&_n.previousElementSibling;i++){ _n=_n.previousElementSibling; if(_n.classList.contains("cfcard"))_cfScan(_n); }
+    _cfWin=!!best;
   }
   // Window-walk hole (2026-12-18): a fling landing >12 cards away found a
   // visible window-edge card, so no full scan ran and activation stuck on
   // the wrong card. If the window's best is far from center, scan all.
   if(_cfWin&&bestD>window.innerHeight*0.6)_cfWin=false;
-  if(!_cfWin){ best=null; bestD=1e18; _cfAll.forEach(_cfScan); }
+  if(!_cfWin){ best=null; bestD=1e18; sc.querySelectorAll(".cfcard").forEach(_cfScan); }
   /* PRESENT LOCK (Brain audit 2026-10-15): while a present is landing,
      the geometrically centered card may not steal activation — the
      presented card is the only activation until it wins or the lock
@@ -7873,9 +8020,11 @@ function cfOnScroll(){
   if(cfScrollTick)return; cfScrollTick=true;
   requestAnimationFrame(()=>{
     cfScrollTick=false;
+    const _sc0=$("#cfeed");
+    if(_sc0){ const _d=_sc0.scrollTop-(cfOnScroll._lt||0); if(Math.abs(_d)>4)cfScrollDir=_d>0?1:-1; cfOnScroll._lt=_sc0.scrollTop; }
     cfRecompute();
     const sc=$("#cfeed");
-    if(sc&&sc.scrollTop+sc.clientHeight>sc.scrollHeight-900){
+    if(sc&&sc.scrollTop+sc.clientHeight>sc.scrollHeight-1800){
       const batch=cfPickBatch(8,cfLineup.length?cfLineup[cfLineup.length-1].id:null);
       if(batch.length)cfAppendCards(batch);
     }
@@ -7890,7 +8039,7 @@ function cfEnterStage(){
      one header-height too low for the rest of the session) */
   try{ document.body.classList.add("feedfull"); }catch(e){}
   try{ closeComments(); }catch(e){} // the drawer belongs to the surface that opened it
-  cfStopPreview();
+  cfStopPreview(true);
   const f=$("#cfeed"), s=$("#feedStage"), b=$("#cfBack");
   if(f)f.style.display="none";
   if(s)s.style.display="";
@@ -8262,7 +8411,7 @@ function cfSyncCounts(){
   vh.addEventListener("mouseout",cfHoverOff);
   vh.addEventListener("pointerover",e=>{ if(e.pointerType==="mouse")cfHoverOn(e); });
   vh.addEventListener("pointerout",e=>{ if(e.pointerType==="mouse")cfHoverOff(e); });
-  document.addEventListener("visibilitychange",()=>{ if(document.hidden)cfStopPreview(); else cfRecompute(); });
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden)cfStopPreview(true); else cfRecompute(); });
   window.addEventListener("resize",()=>{ if(homeMode==="cards")cfRecompute(); });
   /* SCROLL-EVENT BACKSTOP (2026-12-04, his report: "when I scroll down the
      next video is not playing, it's still the same video"): activation
@@ -8293,6 +8442,25 @@ function cfSyncCounts(){
     if(moved||!cfActive)cfRecompute();
   }catch(e){} },1500);
 })();
+
+/* WHOLE-APP SPEED (2027-01-01): start work on pointerDOWN, not click.
+   A title tap pays a 300ms double-tap window before detail opens —
+   the episode-pack fetch now runs inside that window, so detail/
+   Play lands warm. Door taps pre-render their pane the same way. */
+document.addEventListener("pointerdown",function(e){
+  try{
+    var card=e.target&&e.target.closest?e.target.closest("[data-id]"):null;
+    if(card&&card.dataset.id&&typeof byId==="function"&&typeof ensureEps==="function"){
+      var t=byId(card.dataset.id); if(t&&!t._epsReady)ensureEps(t);
+    }
+    var door=e.target&&e.target.closest?e.target.closest(".szdoor"):null;
+    if(door&&typeof szRenderOnce==="function"){
+      var d=door.dataset.door;
+      if(d==="browse"&&typeof renderView==="function"){ /* browse re-renders on entry by law; warm indexes only */ try{ buildCatalogIndexes(); }catch(err){} }
+      else if(d==="live"){ try{ szRenderOnce("live"); }catch(err){} }
+    }
+  }catch(err){}
+},{passive:true,capture:true});
 /* Browse + genre pages reuse the Home card component (cfCardHTML): the
    like/comment/save/share actions are the feed's own handlers, but a
    media/body tap opens the title's detail page — center-play previews
@@ -10760,10 +10928,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1798822348"></script>
+<script src="js/folders.js?v=1798823506"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1798822348"></script>
+<script src="js/guide.js?v=1798823506"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11577,10 +11745,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1798822348"></script>
-<script src="js/shortz-live.js?v=1798822348"></script>
-<script src="js/games.js?v=1798822348"></script>
-<script src="js/podcasts.js?v=1798822348"></script>
+<script src="js/streaming.js?v=1798823506"></script>
+<script src="js/shortz-live.js?v=1798823506"></script>
+<script src="js/games.js?v=1798823506"></script>
+<script src="js/podcasts.js?v=1798823506"></script>
 <script>
 
 
@@ -12115,7 +12283,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1798822348"></script>
+<script src="js/swipe.js?v=1798823506"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -14365,8 +14533,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1798822348"></script>
-<script src="js/agent.js?v=1798822348"></script>
+<script src="js/live-sports.js?v=1798823506"></script>
+<script src="js/agent.js?v=1798823506"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a

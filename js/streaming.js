@@ -146,7 +146,7 @@ async function loadStreamers(){
       let fresh=null;
       try{
         // bundled streamers.json — 4s ceiling, a slow fetch never blocks the tab
-        const r=await Promise.race([fetch("streamers.json",{cache:"no-store"}),kickFetchTimeout(4000)]);
+        const r=await Promise.race([fetch("streamers.json",{cache:"no-cache"}),kickFetchTimeout(4000)]);
         if(r&&r.ok) fresh=await r.json();
       }catch(e){}
       const d=fresh||cached;
@@ -172,7 +172,7 @@ async function refreshStreamersLive(){
     if(!STREAMERS.kick.length&&!STREAMERS.twitch.length){
       // cache fetch may have raced out; retry the bundled data once before refreshing
       try{
-        const r=await Promise.race([fetch("streamers.json",{cache:"no-store"}),kickFetchTimeout(4000)]);
+        const r=await Promise.race([fetch("streamers.json",{cache:"no-cache"}),kickFetchTimeout(4000)]);
         if(r.ok){ const d=await r.json(); STREAMERS.kick=d.kick||[]; STREAMERS.twitch=d.twitch||[]; STREAMERS.youtube=d.youtube||[]; }
       }catch(e){}
     }
@@ -181,7 +181,7 @@ async function refreshStreamersLive(){
     // refresh — no cache-clearing needed, ever.
     let addedNew=false;
     try{
-      const r2=await Promise.race([fetch("streamers.json",{cache:"no-store"}),kickFetchTimeout(4000)]);
+      const r2=await Promise.race([fetch("streamers.json",{cache:"no-cache"}),kickFetchTimeout(4000)]);
       if(r2.ok){
         const d=await r2.json();
         const seen=new Set();
@@ -209,10 +209,16 @@ async function refreshStreamersLive(){
       }
     }catch(e){}
     // refresh live status for Kick channels (no auth needed); fetch most-recent VOD for offline ones
-    const kc=await Promise.all(STREAMERS.kick.map(kickRefreshOne));
+    // WHOLE-APP SPEED (2027-01-01): 85 simultaneous live-status requests
+    // flooded the connection and starved the playing stream. Cap at 6
+    // in flight; badges land in the same order, just without the flood.
+    const mapLimit=async(arr,fn,lim)=>{ const out=new Array(arr.length); let i=0;
+      const worker=async()=>{ while(i<arr.length){ const k=i++; try{ out[k]=await fn(arr[k]); }catch(e){ out[k]=false; } } };
+      await Promise.all(Array.from({length:Math.min(lim,arr.length)},worker)); return out; };
+    const kc=await mapLimit(STREAMERS.kick,kickRefreshOne,6);
     // Twitch live is really checked now (public web GraphQL — see
     // twitchRefreshLive); offline streamers still fetch their latest VOD.
-    const tc=await Promise.all(STREAMERS.twitch.map(twitchRefreshLive));
+    const tc=await mapLimit(STREAMERS.twitch,twitchRefreshLive,6);
     try{ localStorage.setItem("shortz_streamers",JSON.stringify(STREAMERS)); }catch(e){}
     // live badges (or new replays) arrived — re-sort and re-fill visible slots if the tab is still open
     if(curView==="streaming"&&(addedNew||kc.some(Boolean)||tc.some(Boolean)))restackStreams();
