@@ -161,6 +161,148 @@
    "vod_hls": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/jHtppgXXoKhP/2026/10/15/17/39/uwLbYwpR4Dl9/media/hls/master.m3u8",
    "vod_id": 132487796,
    "vod_title": "DRIFTING w/ @LaurenHallen"
+  },
+  {
+   "name": "ZeroOpsGame",
+   "url": "https://kick.com/zeroopsgame",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "39"
+  },
+  {
+   "name": "TheSleepingWife",
+   "url": "https://kick.com/thesleepingwife",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "390"
+  },
+  {
+   "name": "nexi",
+   "url": "https://kick.com/nexi",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "noplayray",
+   "url": "https://kick.com/noplayray",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "TriVizion",
+   "url": "https://kick.com/trivizion",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "natures_kill",
+   "url": "https://kick.com/natures_kill",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "27"
+  },
+  {
+   "name": "Dark_elk66",
+   "url": "https://kick.com/dark-elk66",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "36"
+  },
+  {
+   "name": "soxygamer",
+   "url": "https://kick.com/soxygamer",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "1843"
+  },
+  {
+   "name": "xthesupremacy",
+   "url": "https://kick.com/xthesupremacy",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "190"
+  },
+  {
+   "name": "aMaZeSiN",
+   "url": "https://kick.com/amazesin",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "222"
+  },
+  {
+   "name": "gucciguns",
+   "url": "https://kick.com/gucciguns",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "207"
+  },
+  {
+   "name": "F3NT_bAgGy",
+   "url": "https://kick.com/f3nt_baggy",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "6"
+  },
+  {
+   "name": "JussyBoys",
+   "url": "https://kick.com/jussyboys",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "67"
+  },
+  {
+   "name": "Jaemz (Kick)",
+   "url": "https://kick.com/jaemz",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "20"
+  },
+  {
+   "name": "taycrave",
+   "url": "https://kick.com/taycrave",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "3"
+  },
+  {
+   "name": "BeastlyInVegas",
+   "url": "https://kick.com/beastlyinvegas",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "OhDatzGeebaby",
+   "url": "https://kick.com/ohdatzgeebaby",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "8"
+  },
+  {
+   "name": "TheBookofEli",
+   "url": "https://kick.com/thebookofeli",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "22"
+  },
+  {
+   "name": "knoncents",
+   "url": "https://kick.com/knoncents",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "94"
+  },
+  {
+   "name": "TheArmaRanger",
+   "url": "https://kick.com/thearmaranger",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "98"
+  },
+  {
+   "name": "Schatztoyodome (Kick)",
+   "url": "https://kick.com/schatztoyodome",
+   "category": "Zero Ops",
+   "zeroOps": true
   }
  ],
  "twitch": [
@@ -371,6 +513,172 @@
    "name": "Tarik",
    "thumb": "",
    "url": "https://www.twitch.tv/tarik"
+  },
+  {
+   "name": "zeroopsgame",
+   "url": "https://www.twitch.tv/zeroopsgame",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "656"
+  },
+  {
+   "name": "UrgentFury",
+   "url": "https://www.twitch.tv/urgentfury",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "18768"
+  },
+  {
+   "name": "FatalityzTV",
+   "url": "https://www.twitch.tv/fatalityztv",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "2846"
+  },
+  {
+   "name": "xVyperTv",
+   "url": "https://www.twitch.tv/xvypertv",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "9434"
+  },
+  {
+   "name": "xKingTroy313",
+   "url": "https://www.twitch.tv/xkingtroy313",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "3645"
+  },
+  {
+   "name": "OnlyNorie",
+   "url": "https://www.twitch.tv/onlynorie",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "3966"
+  },
+  {
+   "name": "xSteffZy_",
+   "url": "https://www.twitch.tv/xsteffzy_",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "1253"
+  },
+  {
+   "name": "ApeXGreatness",
+   "url": "https://www.twitch.tv/apexgreatness",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "1191"
+  },
+  {
+   "name": "nervCYC",
+   "url": "https://www.twitch.tv/nervcyc",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "3336"
+  },
+  {
+   "name": "NoPlayRay_",
+   "url": "https://www.twitch.tv/noplayray_",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "1125"
+  },
+  {
+   "name": "Veriyun",
+   "url": "https://www.twitch.tv/veriyun",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "3403"
+  },
+  {
+   "name": "Zipsidian",
+   "url": "https://www.twitch.tv/zipsidian",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "1412"
+  },
+  {
+   "name": "Jaemz",
+   "url": "https://www.twitch.tv/jaemz",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "14027"
+  },
+  {
+   "name": "AmericanBlood",
+   "url": "https://www.twitch.tv/americanblood",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "8249"
+  },
+  {
+   "name": "0ldhatwombat",
+   "url": "https://www.twitch.tv/0ldhatwombat",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "13564"
+  },
+  {
+   "name": "your_favorite_unk",
+   "url": "https://www.twitch.tv/your_favorite_unk",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "followers": "314"
+  },
+  {
+   "name": "menzyttv",
+   "url": "https://www.twitch.tv/menzyttv",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "shadow8292",
+   "url": "https://www.twitch.tv/shadow8292",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "butrai",
+   "url": "https://www.twitch.tv/butrai",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "docpurdy / Dr.Purdy",
+   "url": "https://www.twitch.tv/docpurdy",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "SwiZzYWz",
+   "url": "https://www.twitch.tv/swizzywz",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "brianwallace37",
+   "url": "https://www.twitch.tv/brianwallace37",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "bighomi3gaming",
+   "url": "https://www.twitch.tv/bighomi3gaming",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "LawByrnes",
+   "url": "https://www.twitch.tv/lawbyrnes",
+   "category": "Zero Ops",
+   "zeroOps": true
+  },
+  {
+   "name": "Schatztoyodome",
+   "url": "https://www.twitch.tv/schatztoyodome",
+   "category": "Zero Ops",
+   "zeroOps": true
   }
  ],
  "youtube": [
@@ -391,6 +699,740 @@
    "url": "https://www.youtube.com/@deltaforcegame",
    "thumb": "https://i.ytimg.com/vi/IE4dD4-gpao/maxresdefault.jpg",
    "featured": true
+  },
+  {
+   "name": "BeastlyInVegas",
+   "url": "https://www.youtube.com/@beastlyinvegas",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCPy_43o8AKfIN8jdvCjX7DQ",
+   "followers": "52",
+   "ytLatestId": "vvw3bjfk6Xs",
+   "ytRecent": [
+    "vvw3bjfk6Xs",
+    "DE0Uzp1PLJM",
+    "lTdQZcvRuQA",
+    "3OTXvf_vUOE",
+    "eZ821j9BTlA"
+   ],
+   "ytLatestTitle": "TOP 10 ZERO OPS PS5 PLAYER - COME VIBE",
+   "thumb": "https://i.ytimg.com/vi/vvw3bjfk6Xs/hqdefault.jpg"
+  },
+  {
+   "name": "KILL-DILL Gaming",
+   "url": "https://www.youtube.com/@KILLDILLGaming",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCPgLQfh5KbnN91Kq4DQDorg",
+   "followers": "91",
+   "ytLatestId": "FKd31uhz0MU",
+   "ytRecent": [
+    "FKd31uhz0MU",
+    "4jeISfil2Sg",
+    "0BrLQ0wp8Rw",
+    "hgK9sns2kIM",
+    "E2nq2rw6yUQ"
+   ],
+   "ytLatestTitle": "ZERO OPS LIVE | Open Beta Is Here! | Kill Dill Gaming",
+   "thumb": "https://i.ytimg.com/vi/FKd31uhz0MU/hqdefault.jpg"
+  },
+  {
+   "name": "TrueSupremacy",
+   "url": "https://www.youtube.com/@truesupremacy5213",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCrWAx3gmOVrNcvHtVop6CQQ",
+   "followers": "62",
+   "ytLatestId": "18W6mqkPr3s",
+   "ytRecent": [
+    "18W6mqkPr3s",
+    "UKvIrlFS5oc",
+    "agMj_7ZN19Q",
+    "15RFYs-znJM",
+    "bSWc5Fun2GU"
+   ],
+   "ytLatestTitle": "ZERO OPS - New Years Eve with da BOYZZZ",
+   "thumb": "https://i.ytimg.com/vi/18W6mqkPr3s/hqdefault.jpg"
+  },
+  {
+   "name": "TheSleepingWife",
+   "url": "https://www.youtube.com/@TheSleepingWife",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCHz9teI_IK5A1kz2IMz8G-w",
+   "followers": "160",
+   "ytLatestId": "TBsUa_QK30U",
+   "ytRecent": [
+    "TBsUa_QK30U",
+    "Nxlu8PbHt8I",
+    "MKdXP4o0rVE",
+    "ov89dc0Cho8",
+    "Nivf6Amte7I"
+   ],
+   "ytLatestTitle": "Zero Ops Beta camp city",
+   "thumb": "https://i.ytimg.com/vi/TBsUa_QK30U/hqdefault.jpg"
+  },
+  {
+   "name": "Holy",
+   "url": "https://www.youtube.com/@Holygryle",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCWDzecgpwq7ozH_C-k2nqUw",
+   "followers": "25",
+   "ytLatestId": "3yTqGGu1QoY",
+   "ytRecent": [
+    "3yTqGGu1QoY",
+    "GLMjGNcSvrc",
+    "gcemhOlnWGA",
+    "ANjXR_oAN74",
+    "97MMv1PB6Z8"
+   ],
+   "ytLatestTitle": "3am Montage (Zero Ops)",
+   "thumb": "https://i.ytimg.com/vi/3yTqGGu1QoY/hqdefault.jpg"
+  },
+  {
+   "name": "Zero Ops",
+   "url": "https://www.youtube.com/@zeroopsgame",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCEXBp-8w0tQYYPG9HZyUVVQ",
+   "followers": "1950",
+   "ytLatestId": "3Ca9B_k30BI",
+   "ytRecent": [
+    "3Ca9B_k30BI",
+    "HcJHrzMjoBg",
+    "y9a1YYGrF8Y",
+    "gMxdjZnreDU",
+    "LLS82xu3870"
+   ],
+   "ytLatestTitle": "He explains it better than we do | Zero Ops",
+   "thumb": "https://i.ytimg.com/vi/3Ca9B_k30BI/hqdefault.jpg"
+  },
+  {
+   "name": "ItsBall4Eva",
+   "url": "https://www.youtube.com/@ItsBall4Eva",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCmLj0h3e0Pki-4_IF_2pBbg",
+   "followers": "184",
+   "ytLatestId": "vHNyfSSwC0k",
+   "ytRecent": [
+    "vHNyfSSwC0k",
+    "UGC43IutECs",
+    "LQhzUsQ_x1o",
+    "kLpWCRoDFhI",
+    "PLE7pRM0J9M"
+   ],
+   "ytLatestTitle": "New Year, Same SOCOM Vibes & DOUBLE XP! 🔥 | Zero Ops: Covert Warfare | Open Beta LIVE",
+   "thumb": "https://i.ytimg.com/vi/vHNyfSSwC0k/hqdefault.jpg"
+  },
+  {
+   "name": "JRiv_Eagle",
+   "url": "https://www.youtube.com/@jriveagle",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCho5YKJP-kHEBOv3RofWldQ",
+   "followers": "298",
+   "ytLatestId": "B-3ImB_IwZM",
+   "ytRecent": [
+    "B-3ImB_IwZM",
+    "NNlHpb7mA_Q",
+    "61vUh8s46UM",
+    "GnOxH__0tMk",
+    "d8QSfpORrZY"
+   ],
+   "ytLatestTitle": "Check out my beta recap for 2026 for @zeroopsgame #TPS #ZEROOPS",
+   "thumb": "https://i.ytimg.com/vi/B-3ImB_IwZM/hqdefault.jpg"
+  },
+  {
+   "name": "[BEAST] MODE FAMILY GAMING",
+   "url": "https://www.youtube.com/@B-Mode-Gaming",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UChkbjMTcO_Ve3ys3_mxTbFg",
+   "followers": "158",
+   "ytLatestId": "bYrWpqqjF3w",
+   "ytRecent": [
+    "bYrWpqqjF3w",
+    "jGf0E1YSu4U",
+    "QlRJGSRpkes",
+    "osS5UM0kk3w",
+    "g3JqsAoCAGY"
+   ],
+   "ytLatestTitle": "Zero Ops Is Stepping Up #tacticalshooter #tacticalgaming #war #battleroyale",
+   "thumb": "https://i.ytimg.com/vi/bYrWpqqjF3w/hqdefault.jpg"
+  },
+  {
+   "name": "aMaZeSiN",
+   "url": "https://www.youtube.com/@aMaZeSiN",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCxtLqZgQ1v8xj18NAzECnvg",
+   "followers": "5",
+   "ytLatestId": "xCxcrsW3cbY",
+   "ytRecent": [
+    "xCxcrsW3cbY",
+    "eHL7zOG_J-0",
+    "-pnBHZRpUA4",
+    "rZKwaTnu0Kw",
+    "RCY_Bw7u3oc"
+   ],
+   "ytLatestTitle": "Zero Ops No Mercy #ps5 #xbox #pcgaming",
+   "thumb": "https://i.ytimg.com/vi/xCxcrsW3cbY/hqdefault.jpg"
+  },
+  {
+   "name": "boxyslides",
+   "url": "https://www.youtube.com/@boxyslides",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UC1eOxqGbPwHnUZlBXRyZfFQ",
+   "followers": "262",
+   "ytLatestId": "qwtKoT3_Ets",
+   "ytRecent": [
+    "qwtKoT3_Ets",
+    "yoRHNfG9rdg",
+    "BYi1eTBUP1g",
+    "bhWvlzD6LBE",
+    "_oDgvAhJjiI"
+   ],
+   "ytLatestTitle": "#socom2 #ps5 #twitch #zeroops #xbox #fyp",
+   "thumb": "https://i.ytimg.com/vi/qwtKoT3_Ets/hqdefault.jpg"
+  },
+  {
+   "name": "BeerBelly🍺",
+   "url": "https://www.youtube.com/@BeerBellyGaming",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCTsjdCBM0awsQMWv7duqjGA",
+   "followers": "7140",
+   "ytLatestId": "HKdms0NrDjI",
+   "ytRecent": [
+    "HKdms0NrDjI",
+    "BUHRsEqVhZA",
+    "s5HkuzBIKX8",
+    "wSmay0r-_ic",
+    "EnvDIR_ZVEA"
+   ],
+   "ytLatestTitle": "🔴Live! Is Socom Back? Zero Ops with Staff (Like and Sub!)",
+   "thumb": "https://i.ytimg.com/vi/HKdms0NrDjI/hqdefault.jpg"
+  },
+  {
+   "name": "BMilitant",
+   "url": "https://www.youtube.com/@BMilitant",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UC37Y4Wep_Dy2QlX_7h82whw",
+   "followers": "7190",
+   "ytLatestId": "GEJk-sMQ2wI",
+   "ytRecent": [
+    "GEJk-sMQ2wI",
+    "SxoujCdc1b0",
+    "kT82MDWlLtM",
+    "OMoUJIimzTY",
+    "8wwlyERuCbE"
+   ],
+   "ytLatestTitle": "Zero Ops LIVE - 1440P",
+   "thumb": "https://i.ytimg.com/vi/GEJk-sMQ2wI/hqdefault.jpg"
+  },
+  {
+   "name": "Graveyard Shift",
+   "url": "https://www.youtube.com/@12esinlung",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCJz3_YtXwU3JmI_3_YD0qXw",
+   "followers": "39",
+   "ytLatestId": "vA3c8w0PR8U",
+   "ytRecent": [
+    "vA3c8w0PR8U",
+    "o7jIZWaF5hk",
+    "LM_PwN_8HPg",
+    "U4CLzVUQebI",
+    "psk1Pf10ZEQ"
+   ],
+   "ytLatestTitle": "ZERO OPS: Covert Warfare Open Beta p7",
+   "thumb": "https://i.ytimg.com/vi/vA3c8w0PR8U/hqdefault.jpg"
+  },
+  {
+   "name": "GRAW2ROBZ",
+   "url": "https://www.youtube.com/@GRAW2ROBZ",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCl6yjZDCnMpi1AfXKm_9-5g",
+   "followers": "977",
+   "ytLatestId": "BSWeoauIFG8",
+   "ytRecent": [
+    "BSWeoauIFG8",
+    "4WYLxkNvEJ0",
+    "mqT7VqJhRX4",
+    "fPdeD3P8Rdk",
+    "L2Riejb5gy4"
+   ],
+   "ytLatestTitle": "Zero Ops - Open Beta #zeroops #openbeta #ps5 #xbox #pcgaming #tacticalshooter #socom #graw2robz",
+   "thumb": "https://i.ytimg.com/vi/BSWeoauIFG8/hqdefault.jpg"
+  },
+  {
+   "name": "Urgent Fury Gaming",
+   "url": "https://www.youtube.com/@Urgentfury",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCS5-Kp2ViUqqD2HrQJdg2Xw",
+   "followers": "861",
+   "ytLatestId": "cuf76QOVqPU",
+   "ytRecent": [
+    "cuf76QOVqPU",
+    "sz2dDBIJH6s",
+    "ZD70ZgoVENM",
+    "bCOPPSNF0dM",
+    "jEFrE-4ublo"
+   ],
+   "ytLatestTitle": "Zero Ops Ring in 2027 with UF | Go to https://zeroopsgame.com/urgentfury",
+   "thumb": "https://i.ytimg.com/vi/cuf76QOVqPU/hqdefault.jpg"
+  },
+  {
+   "name": "xthesupremacy",
+   "url": "https://www.youtube.com/@xthesupremacy5137",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCI2mnAlvhclhyOLSb61VhXg",
+   "followers": "76",
+   "ytLatestId": "5xNR7C9TzWM",
+   "ytRecent": [
+    "5xNR7C9TzWM",
+    "WtAYdmI8ms4",
+    "ILAPSLfQLkw",
+    "5iiBC04buWU",
+    "TXsqiDkLlOk"
+   ],
+   "ytLatestTitle": "Zero Ops: Double Takedown",
+   "thumb": "https://i.ytimg.com/vi/5xNR7C9TzWM/hqdefault.jpg"
+  },
+  {
+   "name": "xVyperTv",
+   "url": "https://www.youtube.com/@xVyperTv",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCr_1954AxmkfM6syZUrDP6g",
+   "followers": "2490",
+   "ytLatestId": "gNJmq0DBfxM",
+   "ytRecent": [
+    "gNJmq0DBfxM",
+    "zSIfKPAHO4Y",
+    "WcnpZ00qAw8",
+    "VIpZBM0P6SI",
+    "KcgYhZaeFF0"
+   ],
+   "ytLatestTitle": "Zero Ops LIVE 🔴 Sunday Night Level 20 Push and SMG Daily Challenges w/ xVyperTv",
+   "thumb": "https://i.ytimg.com/vi/gNJmq0DBfxM/hqdefault.jpg"
+  },
+  {
+   "name": "EMG_LITTLENICKY_",
+   "url": "https://www.youtube.com/@LlTTLENlCKY97",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCobRSndu_GpoOuaCtoQO4lg",
+   "followers": "33",
+   "ytLatestId": "SGksVO8Pup0",
+   "ytRecent": [
+    "SGksVO8Pup0",
+    "KtdRlx3JdPs",
+    "juSHhg4qi7k",
+    "FpflALB37oc",
+    "5MJ3IJA38mw"
+   ],
+   "ytLatestTitle": "Zero Ops:Covert Warfare 30+ Kill Gameplay",
+   "thumb": "https://i.ytimg.com/vi/SGksVO8Pup0/hqdefault.jpg"
+  },
+  {
+   "name": "Esneik",
+   "url": "https://www.youtube.com/@Esneik-Mk23",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCQaidM-7HaRDomLpcRv35ow",
+   "followers": "2980",
+   "ytLatestId": "dpx7_vGceSw",
+   "ytRecent": [
+    "dpx7_vGceSw",
+    "jtq47fpDIsg",
+    "s-MA8rPGUuY",
+    "mImzEiIli44",
+    "q7W0lEzQKmw"
+   ],
+   "ytLatestTitle": "Zero Ops sigue creciendo. Únete a la comunidad Española 🇪🇸 En la descripción @zeroopsgame",
+   "thumb": "https://i.ytimg.com/vi/dpx7_vGceSw/hqdefault.jpg"
+  },
+  {
+   "name": "lpkchaka",
+   "url": "https://www.youtube.com/@lpkchaka",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCAgP9ck150G-VjAAYCwI_0A",
+   "followers": "72",
+   "ytLatestId": "RwdRVtdGy6s",
+   "ytRecent": [
+    "RwdRVtdGy6s",
+    "aZ-9PU9V1ng",
+    "Va90L7kEPrc",
+    "SmXLsehTFmI",
+    "F2HYBEiN174"
+   ],
+   "ytLatestTitle": "Zero Ops (Socom Navy Seals)",
+   "thumb": "https://i.ytimg.com/vi/RwdRVtdGy6s/hqdefault.jpg"
+  },
+  {
+   "name": "Quite-gamer",
+   "url": "https://www.youtube.com/@Quite-gamez",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UC2NDzJDmmlNE2f_uZz63D8w",
+   "followers": "74",
+   "ytLatestId": "-VAiLvEMkdA",
+   "ytRecent": [
+    "-VAiLvEMkdA",
+    "i6qsAvuXfzs",
+    "DWjNxVj6hc8",
+    "8zWxuGjI0y0",
+    "OmkbMq1PV70"
+   ],
+   "ytLatestTitle": "zero ops: covert warfare beta",
+   "thumb": "https://i.ytimg.com/vi/-VAiLvEMkdA/hqdefault.jpg"
+  },
+  {
+   "name": "Tri i Vizion",
+   "url": "https://www.youtube.com/@trivizion",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UC7xdhuPFVqDHPgyTviuSwFQ",
+   "followers": "10800",
+   "ytLatestId": "fmm6QNiOsaQ",
+   "ytRecent": [
+    "fmm6QNiOsaQ",
+    "yQqtEw9thiI",
+    "sup7BYYsNg8",
+    "BHx4V8ceIz8",
+    "Qp1OHtq1slk"
+   ],
+   "ytLatestTitle": "🔴 Zero Ops Covert Warfare aka Socom Live❗🚨 George Droid aka Dr.Purdy ❗Socom 1&2 OG ✅",
+   "thumb": "https://i.ytimg.com/vi/fmm6QNiOsaQ/hqdefault.jpg"
+  },
+  {
+   "name": "Anthony Hernandez ",
+   "url": "https://www.youtube.com/@HairyDream",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCyhPYBG8Of3yIxgdnwGQJ8w",
+   "followers": "17",
+   "ytLatestId": "XqZfg1FJoJ8",
+   "ytRecent": [
+    "XqZfg1FJoJ8",
+    "JkUU0_2tpAI",
+    "4kpxw_wCx2s",
+    "FapJSXjSxcM",
+    "dNzwnviK2uM"
+   ],
+   "ytLatestTitle": "Socom style game Zero Ops Covert Warfare PS5 Beta #fyp #xbox #trending #pvp #youtubeshorts #gaming",
+   "thumb": "https://i.ytimg.com/vi/XqZfg1FJoJ8/hqdefault.jpg"
+  },
+  {
+   "name": "Skull Hunter666",
+   "url": "https://www.youtube.com/@SkullHunter666",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCL6O9vCBORk-yYZt9Clsimw",
+   "followers": "4160",
+   "ytLatestId": "3R_mc0cRUNw",
+   "ytRecent": [
+    "3R_mc0cRUNw",
+    "I8AxD5JUfDs",
+    "UrOuvnAiZ4s",
+    "mFXhOuZTuOc",
+    "xnzy8Y0gvPM"
+   ],
+   "ytLatestTitle": "Going Pro in Zero Ops? 🔴 Live Gameplay 👉 Don't miss out 👈",
+   "thumb": "https://i.ytimg.com/vi/3R_mc0cRUNw/hqdefault.jpg"
+  },
+  {
+   "name": "TheBigBoogieLive",
+   "url": "https://www.youtube.com/@TheBigBoogie",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCh7UGBDczFXLuyzfRPIy3CQ",
+   "followers": "3",
+   "ytLatestId": "VkeA3rE2tfo",
+   "ytRecent": [
+    "VkeA3rE2tfo",
+    "GFvVKcGNgw4"
+   ],
+   "ytLatestTitle": "🎯 ZERO OPS: COVERT WARFARE — LET'S TALK! 💀 THE GAME THAT BRINGS SOCOM VIBES BACK! 🔥",
+   "thumb": "https://i.ytimg.com/vi/VkeA3rE2tfo/hqdefault.jpg"
+  },
+  {
+   "name": "Undeaddopehead",
+   "url": "https://www.youtube.com/@Undeaddopehead",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCQjvK2xMvBPiHPB0XQjpRKA",
+   "followers": "565",
+   "ytLatestId": "oHVA8SxnbT8",
+   "ytRecent": [
+    "oHVA8SxnbT8",
+    "zY6Pu2y0zAM",
+    "lMcwVxviNzA",
+    "AatwzIApShw",
+    "WhvWmpYmR_Q"
+   ],
+   "ytLatestTitle": "Late Night GRINDING! Zero Ops: Covert Warfare Live!",
+   "thumb": "https://i.ytimg.com/vi/oHVA8SxnbT8/hqdefault.jpg"
+  },
+  {
+   "name": "Aaron",
+   "url": "https://www.youtube.com/@TheMrLouk",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCRRSm2axGN_bcZTSXk6aa4A",
+   "followers": "10",
+   "ytLatestId": "N6Sep39hfy0",
+   "ytRecent": [
+    "N6Sep39hfy0",
+    "Ul_EEJx-h_A",
+    "qT_QkFri-a0",
+    "EBzAzQ71zkQ"
+   ],
+   "ytLatestTitle": "🔴LIVE | WORLDS GREATEST | Zero Ops Beta",
+   "thumb": "https://i.ytimg.com/vi/N6Sep39hfy0/hqdefault.jpg"
+  },
+  {
+   "name": "Maze Gaming",
+   "url": "https://www.youtube.com/@Socom_Maze",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCEteZ7q78bcn0vmrCtXWdmA",
+   "followers": "43",
+   "ytLatestId": "kDyQvOM_M0Y",
+   "ytRecent": [
+    "kDyQvOM_M0Y",
+    "pvkrSsVz6xA",
+    "Ta8r6kfTyV0",
+    "-vlBdRcalfE"
+   ],
+   "ytLatestTitle": "Zero Ops | He Wanted Cover. I Wanted Peace and Quiet.",
+   "thumb": "https://i.ytimg.com/vi/kDyQvOM_M0Y/hqdefault.jpg"
+  },
+  {
+   "name": "The Arma Ranger",
+   "url": "https://www.youtube.com/@TheArmaRanger",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCiZm5ukFAcBc2MKOliykqsw",
+   "followers": "2080",
+   "ytLatestId": "iNbunPGiJR0",
+   "ytRecent": [
+    "iNbunPGiJR0",
+    "QjlaecBpXd8",
+    "fEPiSUKxwPw",
+    "pYDlCzEgxqs"
+   ],
+   "ytLatestTitle": "Zero Ops: Covert Warfare LIVE | SOCOM Nostalgia in 2026",
+   "thumb": "https://i.ytimg.com/vi/iNbunPGiJR0/hqdefault.jpg"
+  },
+  {
+   "name": "Bruce4c",
+   "url": "https://www.youtube.com/@bruce4c",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCrZVLDiSBXbGqWL7DlT9DAQ",
+   "followers": "2160",
+   "ytLatestId": "1VESR47BvwI",
+   "ytRecent": [
+    "1VESR47BvwI",
+    "hYsL5DmzzjQ",
+    "b-k-BmIym8k"
+   ],
+   "ytLatestTitle": "WE ARE LIVE!! [!Discord]  #zeroops #socom",
+   "thumb": "https://i.ytimg.com/vi/1VESR47BvwI/hqdefault.jpg"
+  },
+  {
+   "name": "FuLLtiMe",
+   "url": "https://www.youtube.com/@fulltime32",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCN9bB0iQSGZcIQEHSGoRICA",
+   "followers": "28",
+   "ytLatestId": "X13uonBZpgg",
+   "ytRecent": [
+    "X13uonBZpgg",
+    "TSuUuODEeWc",
+    "SeEnMKgb_Qk"
+   ],
+   "ytLatestTitle": "Zero Ops Beta",
+   "thumb": "https://i.ytimg.com/vi/X13uonBZpgg/hqdefault.jpg"
+  },
+  {
+   "name": "old- hat wombat",
+   "url": "https://www.youtube.com/@old-hatwombat",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UC9UBPDxQczrxCiINKwX7e6g",
+   "followers": "2490",
+   "ytLatestId": "VU6p11gaUTY",
+   "ytRecent": [
+    "VU6p11gaUTY",
+    "wvKoJWnp2KQ",
+    "IIm9whYG-EY"
+   ],
+   "ytLatestTitle": "🐻 | Zero Ops: Covert Warfare beta! Aussie Wombat on PS5! 🇦🇺 PARTNERED ZERO OPS",
+   "thumb": "https://i.ytimg.com/vi/VU6p11gaUTY/hqdefault.jpg"
+  },
+  {
+   "name": "Soxy Gamer",
+   "url": "https://www.youtube.com/@SoxyGamer",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCkCslGP9kph3NjiCPBRUR-g",
+   "followers": "1460",
+   "ytLatestId": "55mjTR4Ffoo",
+   "ytRecent": [
+    "55mjTR4Ffoo",
+    "uJbF4C8eqOA",
+    "QyiZs4jedso"
+   ],
+   "ytLatestTitle": "More dancing on ZERO OPS!",
+   "thumb": "https://i.ytimg.com/vi/55mjTR4Ffoo/hqdefault.jpg"
+  },
+  {
+   "name": "vmmusa 123",
+   "url": "https://www.youtube.com/@vmmusa123",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCP8IT9zFsdqRlE5Ns1KQ2gw",
+   "followers": "18",
+   "ytLatestId": "rYPxNjIJudM",
+   "ytRecent": [
+    "rYPxNjIJudM",
+    "PSObPufTSg8",
+    "e96F99R_ixs"
+   ],
+   "ytLatestTitle": "Zero Ops Live",
+   "thumb": "https://i.ytimg.com/vi/rYPxNjIJudM/hqdefault.jpg"
+  },
+  {
+   "name": "Fuzion Xbox Testing",
+   "url": "https://www.youtube.com/@FuzionXboxTesting",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCvAgY9tXusm0TWLK5VCamYA",
+   "followers": "51600",
+   "ytLatestId": "FQLJcWGWd-o",
+   "ytRecent": [
+    "FQLJcWGWd-o",
+    "D1fyXkkWg7k"
+   ],
+   "ytLatestTitle": "Zero Ops: Open Beta - Xbox Series X Gameplay + FPS Test",
+   "thumb": "https://i.ytimg.com/vi/FQLJcWGWd-o/hqdefault.jpg"
+  },
+  {
+   "name": "I CaptainMorgan I",
+   "url": "https://www.youtube.com/@icaptainmorganiracing",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCCZcHI7-FluY2vh0-AhPU9Q",
+   "followers": "458",
+   "ytLatestId": "gwIsBOQanbk",
+   "ytRecent": [
+    "gwIsBOQanbk",
+    "wo8jwDH3g6s"
+   ],
+   "ytLatestTitle": "Zero Ops Beta - PS5 - Blackwater clip",
+   "thumb": "https://i.ytimg.com/vi/gwIsBOQanbk/hqdefault.jpg"
+  },
+  {
+   "name": "KeefKreator",
+   "url": "https://www.youtube.com/@keefkreator",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCEbFYHyB2FwadPNw9stgL6w",
+   "followers": "732",
+   "ytLatestId": "jWAWQQDS8RU",
+   "ytRecent": [
+    "jWAWQQDS8RU",
+    "YqmFTLsrDk4"
+   ],
+   "ytLatestTitle": "Zero Ops Beta /SOCOM",
+   "thumb": "https://i.ytimg.com/vi/jWAWQQDS8RU/hqdefault.jpg"
+  },
+  {
+   "name": "Kwikhatch",
+   "url": "https://www.youtube.com/@kwikhatch7962",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCrOAatIgb04sQ8suOKWkhIg",
+   "followers": "12",
+   "ytLatestId": "l4kcf8Ru9pI",
+   "ytRecent": [
+    "l4kcf8Ru9pI",
+    "KBUl3Uo6sz0"
+   ],
+   "ytLatestTitle": "Follow The Light | Zero Ops Gameplay #zeroops",
+   "thumb": "https://i.ytimg.com/vi/l4kcf8Ru9pI/hqdefault.jpg"
+  },
+  {
+   "name": "Murloc-Death ",
+   "url": "https://www.youtube.com/@Murloc-Death",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCgJGk2kz72Ki4rApnsaqdhA",
+   "followers": "39",
+   "ytLatestId": "IR6Es1eK-ho",
+   "ytRecent": [
+    "IR6Es1eK-ho",
+    "MVlDAkHdapA"
+   ],
+   "ytLatestTitle": "I’m getting reported #zeroops #socom #headshot #ps5",
+   "thumb": "https://i.ytimg.com/vi/IR6Es1eK-ho/hqdefault.jpg"
+  },
+  {
+   "name": "Playboii_Money1",
+   "url": "https://www.youtube.com/@Playboii_Money1",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UC6yD5S7E7ND4Gdml3cqG95Q",
+   "followers": "4",
+   "ytLatestId": "J_6yEP5vsJo",
+   "ytRecent": [
+    "J_6yEP5vsJo",
+    "yXqzudhoL0s"
+   ],
+   "ytLatestTitle": "Zero Ops live early access",
+   "thumb": "https://i.ytimg.com/vi/J_6yEP5vsJo/hqdefault.jpg"
+  },
+  {
+   "name": "RAYMOND ROHENA",
+   "url": "https://www.youtube.com/@rohena32",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCJIRNtDGQmqjsXBO8cIgUtw",
+   "followers": "4",
+   "ytLatestId": "vXPkEGwFhVw",
+   "ytRecent": [
+    "vXPkEGwFhVw",
+    "m_-_GfkI_qQ"
+   ],
+   "ytLatestTitle": "Zero Ops Open Beta War nL vs aDe",
+   "thumb": "https://i.ytimg.com/vi/vXPkEGwFhVw/hqdefault.jpg"
+  },
+  {
+   "name": "SOCOMJohn",
+   "url": "https://www.youtube.com/@SOCOMJOHN",
+   "category": "Zero Ops",
+   "zeroOps": true,
+   "channelId": "UCzf_73FB5vKwP6kpeBpMweQ",
+   "followers": "24000",
+   "ytLatestId": "1IeiPNmuQak",
+   "ytRecent": [
+    "1IeiPNmuQak",
+    "1c93007k0HA"
+   ],
+   "ytLatestTitle": "SOCOM ON PS5 - ZERO OPS #socom #ps2 #ps5",
+   "thumb": "https://i.ytimg.com/vi/1IeiPNmuQak/hqdefault.jpg"
   }
  ]
 }
