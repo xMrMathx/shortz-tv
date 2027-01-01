@@ -1,5 +1,5 @@
 /* Shortz TV service worker — app shell: network-first for the page (always fresh when online), cache-first for the rest */
-const CACHE = "shortztv-v11"; // v11 2027-01-01 whole-app speed: catalog-slim + episode packs cache (branch was unreachable, slim unlisted: 25MB re-downloaded every launch) // bumped 2026-11-23 (Xbox lightening): catalog.js (69MB, never loaded as a script anymore — the app boots from catalog-boot.js + catalog-slim.json) dropped from the precached shell, so a fresh install stops downloading it; the bump purges the old cache holding it
+const CACHE = "shortztv-v12"; // v11 2027-01-01 whole-app speed: catalog-slim + episode packs cache (branch was unreachable, slim unlisted: 25MB re-downloaded every launch) // bumped 2026-11-23 (Xbox lightening): catalog.js (69MB, never loaded as a script anymore — the app boots from catalog-boot.js + catalog-slim.json) dropped from the precached shell, so a fresh install stops downloading it; the bump purges the old cache holding it
 const CATALOG_CACHE = "shortztv-catalog-v1"; // survives shell bumps; keys are content-addressed URLs
 const SHELL = ["manifest.json",
   "icon-192.png", "icon-512.png", "icon-512-maskable.png"];

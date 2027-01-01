@@ -134,7 +134,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 /* ---------- views: seamless crossfade ---------- */
 #views{position:relative;min-height:80vh}
 .view{position:absolute;inset:0;opacity:0;transform:translateY(14px) scale(.995);pointer-events:none;
-  transition:opacity .5s var(--ease),transform .5s var(--ease)}
+  transition:none}
 .view.active{position:relative;opacity:1;transform:none;pointer-events:auto}
 .view.leaving{position:absolute;inset:0;opacity:0;transform:translateY(-10px) scale(1.005);pointer-events:none}
 .view.swipe-peek{position:fixed;top:0;bottom:0;left:0;width:100%;opacity:1;pointer-events:none;z-index:40;overflow:hidden;background:var(--bg)}
@@ -2578,7 +2578,7 @@ try{
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-<script src="catalog-boot.js?v=1798829178"></script>
+<script src="catalog-boot.js?v=1798829761"></script>
 <!-- manga data (manga-catalog.js / manga-chapters.js) loads on first Manga open via szLoadManga() — not on every launch (Xbox lightening) -->
 <script>
 "use strict";
@@ -2589,7 +2589,7 @@ try{
    working. Boot waits for this (or a 2s timeout) before rendering. */
 window.SHORTZ_CATALOG = window.SHORTZ_SLIM || [];
 window.SHORTZ_SLIM = null;
-window.__SZ_BUILD = "1798829178";
+window.__SZ_BUILD = "1798829761";
 /* Piece 1 stage B: slim records carry short keys (see bin/gen-slim.py);
    szExpand restores the full field names, derives url/eps, and marks
    every record episode-less until ensureEps hydrates it from its pack. */
@@ -3786,25 +3786,25 @@ function mgBindLikes(root){
 let curView="home", returnView="home";
 function go(v){
   if(window.__swParkClear)__swParkClear(); // a parked mid-slide strip settles before any navigation
-  if(v!==curView&&!window.__evInternalNav&&window.Everything&&Everything.isOpen()){ try{ Everything.goTo(v); }catch(e){} } // HUB: the visible pane is the track's scroll position, not the .active class — a programmatic jump (folder tap -> cfPresentTitle -> go('home')) that only flips classes leaves him staring at the pane he came from. Rotate the ring to the target; the rest sampler settles it like a swipe.
-  if(v===curView&&v!=="detail")return;
+  if(v!==curView&&!window.__evInternalNav&&window.Everything&&Everything.isOpen()){ try{ Everything.close(); }catch(e){} } // INSTANT NAV 2027-01-01: tab/door tap exits hub in place. Rotating panes (appendChild) reloads every iframe in them — that killed playing videos and made tabs lag.
+  if(v===curView&&v!=="detail"){ if(v==="home"){ try{ homeMode==="stage"?resumeFeedVideo():cfRecompute(); }catch(e){} } if(v==="streaming"){try{ssResumeFeed();}catch(e){}} if(v==="live"){try{lsResume();}catch(e){}} return; }
   if(curView==="home"&&v!=="home"&&!piaActive)pauseFeedVideo(); // PIA: keep playing while browsing
   if(curView==="home"&&v!=="home"){try{cfStopPreview();}catch(e){}} // card previews never play off-Home
-  if(curView==="streaming"&&v!=="streaming")stopStreamFeed();
-  if(curView==="games"&&v!=="games"&&window.Games)Games.stop(); // leaving Games unmounts the playing game
-  if(curView==="live"&&v!=="live"&&typeof lsStop==="function")lsStop(); // stop Free Live Sports stage
+  if(curView==="streaming"&&v!=="streaming"&&typeof ssPauseFeed==="function")ssPauseFeed(); // keep stream player warm, paused+muted
+  /* games stay warm paused by visibility; do not unmount on tab switch */
+  if(curView==="live"&&v!=="live"&&typeof lsPause==="function")lsPause(); // pause warm, resume instant on return
   if(curView==="live"&&v!=="live"){try{liveRoomPause();}catch(e){}} // silence a watch-party room left open — its audio never follows him to another tab
   if(curView==="browse"&&v!=="browse")likesDetach(); // drop social-like listeners off-screen
   if(curView==="manga"&&v!=="manga")likesDetach(); // same for manga likes
   if(curView==="profile"&&v!=="profile"&&typeof tgPause==="function")tgPause(); // stop the TV Guide preview
-  if(curView==="profile"&&v!=="profile"){try{vfStopPreviews();vfCloseFolder(true);}catch(e){}} // Video Folders: previews + an open folder stay on Profile
+  if(curView==="profile"&&v!=="profile"){try{if(typeof vfPausePreviews==="function")vfPausePreviews();}catch(e){}} // previews pause warm, folder state kept
   if(curView==="browse"&&v!=="browse"&&typeof featStop==="function")featStop(); // stop featured carousel
   if(v==="browse"&&typeof featBegin==="function"&&!document.querySelector("#view-browse.genre-filtered,#view-browse.searching")){ // (re)start featured carousel on entering Browse — if the hero is already built, ONLY restart its timer; rebuilding the slides on every entry was pure tap lag (2026-10-24)
     const __ft=document.querySelector("#featTrack");
     if(__ft&&__ft.children.length){ try{ featAuto(); }catch(e){} } else featBegin();
   }
   if(curView==="manga"&&v!=="manga"&&typeof mangaExit==="function")mangaExit();
-  if(v==="home"&&curView!=="home"&&homeMode==="stage")resumeFeedVideo(); // instant: iframe stayed warm (stage mode only — card mode has nothing to resume)
+  if(v==="home"&&curView!=="home"){ if(homeMode==="stage")resumeFeedVideo(); else { window.__szResumeHome=1; } } // card player was parked warm on leave: re-activate same card now, no rebuild
   try{ closeSportsReel(); }catch(e){} // never leave a reel playing over another tab
   try{ closeComments(); }catch(e){} // never leave the comments drawer hanging over another view (his report 2026-10-24: the sheet sat open over Browse)
   try{ closeEpDrawer(); }catch(e){} // same law for the episodes sheet — its .open state vetoes the watch fade
@@ -3814,9 +3814,11 @@ function go(v){
   try{SIDE_BTNS.forEach(b=>b.classList.toggle("on",b.dataset.nav===v||(v==="detail"&&b.dataset.nav===returnView)));}catch(e){}
   const cur=$("#view-"+curView), nxt=$("#view-"+v);
   cur.classList.remove("active");cur.classList.add("leaving");
-  setTimeout(()=>cur.classList.remove("leaving"),550);
+  cur.classList.remove("leaving");
   nxt.classList.add("active");
   curView=v;
+  if(v==="home"&&window.__szResumeHome){ window.__szResumeHome=0; try{ cfRecompute(); }catch(e){} }
+  if(v==="streaming"){ try{ if(typeof ssResumeFeed==="function")ssResumeFeed(); }catch(e){} }
   if(v==="profile"){try{vfStartPreviews();}catch(e){} try{if(window.__tgStartGuide)__tgStartGuide();}catch(e){}} // Video Folders + TV Guide: renderView paints before go() flips curView — previews start here, once Profile is active
   try{ const _sa=document.getElementById("topShareApp"); if(_sa) _sa.style.display=(v==="profile")?"":"none"; }catch(e){}
   document.body.classList.toggle("feedfull",v==="home"); // streaming left the stage era: its card feed scrolls the document, and feedfull's overflow:hidden nailed that scroll shut (his report 2026-10-14 — hub mode scrolled because the pane scrolls itself; tab mode could not scroll at all)
@@ -5165,6 +5167,7 @@ SIDE_BTNS.forEach(b=>b.onclick=()=>{
 })();
 function renderView(v){
   if(v==="home"){
+    if(cfBuilt&&document.querySelector("#cfeed .cfcard")){ try{ cfRecompute(); }catch(e){} return; } // warm home: play now, never rebuild lineup on tab return
     mountFeed();
     // HIS LAW: every Home visit opens a fresh random lineup — never the same
     // videos. NEW HOME: the lineup is the card feed; the full-screen stage
@@ -5172,8 +5175,8 @@ function renderView(v){
     if(feedMounted&&!piaActive){ try{ showCardFeed(true); }catch(e){} }
   }
   if(v==="browse"){browseWall=false;browseKind="";renderBrowse(browseGenre);}
-  if(v==="live"){ if(curView!=="live")Live.tab="sports"; renderLive(); } // every fresh entry lands on Sports (his order)
-  if(v==="streaming"){ stopStreamFeed(); renderStreaming(); } // stop BEFORE rebuild: re-tapping the tab re-renders, and innerHTML alone lets the old video's audio leak in WebView
+  if(v==="live"){ if(!document.querySelector("#view-live .live-wrap,#view-live .wrap"))renderLive(); else if(typeof lsResume==="function"){try{lsResume();}catch(e){}} } // warm live resumes in place
+  if(v==="streaming"){ if(typeof ssCards!=="undefined"&&ssCards.length){ try{ ssResumeFeed(); }catch(e){} } else renderStreaming(); } // warm stream resumes, never rebuilt on tab tap
   if(v==="manga"){ renderManga(); if(!window.MANGA_CATALOG || !window.MANGA_CHAPTERS) szLoadManga(function(){ if(curView==="manga"){ try{ renderManga(); }catch(e){} } }); }
   if(v==="games")renderGames();
   if(v==="podcasts"&&window.Podcasts)Podcasts.paint();
@@ -6229,7 +6232,7 @@ let _hiddenAt=0;
    so updates must be chased actively. Triggers: boot, pageshow (bfcache),
    visibilitychange (foreground), online (reconnect), plus a 30s poll with a
    watchdog. Nobody force-closes or hard-refreshes — ever. */
-const BUILD="1798829178";
+const BUILD="1798829761";
 const _fresh={lastCheck:0,fails:0,reloads:0,reloadWin:Date.now(),pending:false};
 function checkBuildFresh(){
   _fresh.lastCheck=Date.now();
@@ -10934,10 +10937,10 @@ async function mgBackfillTitles(ids){
 }
 
 </script>
-<script src="js/folders.js?v=1798829178"></script>
+<script src="js/folders.js?v=1798829761"></script>
 <script>
 </script>
-<script src="js/guide.js?v=1798829178"></script>
+<script src="js/guide.js?v=1798829761"></script>
 <script>
 function renderProfileSetup(){
   $("#view-profile").innerHTML=`<div class="wrap" style="padding-top:26px">
@@ -11751,10 +11754,10 @@ function liveShellHTML(){
   </div>`;
 }
 </script>
-<script src="js/streaming.js?v=1798829178"></script>
-<script src="js/shortz-live.js?v=1798829178"></script>
-<script src="js/games.js?v=1798829178"></script>
-<script src="js/podcasts.js?v=1798829178"></script>
+<script src="js/streaming.js?v=1798829761"></script>
+<script src="js/shortz-live.js?v=1798829761"></script>
+<script src="js/games.js?v=1798829761"></script>
+<script src="js/podcasts.js?v=1798829761"></script>
 <script>
 
 
@@ -12289,7 +12292,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="js/swipe.js?v=1798829178"></script>
+<script src="js/swipe.js?v=1798829761"></script>
 <script>
 /* ================= MANGA (MangaDex — safe+suggestive only, BL excluded) ================= */
 const MDX="https://shortz-tv.pages.dev/api/mdx"; // MangaDex proxy (Cloudflare Pages Function, functions/api/mdx) — MangaDex sends no CORS headers. ABSOLUTE Cloudflare origin: the app is served from GitHub Pages, which cannot run the function — a relative "/api/mdx" 404s there and the reader dies. The function sends Access-Control-Allow-Origin:*, so cross-origin fetch works.
@@ -14539,8 +14542,8 @@ window.Scout={profile:profile,openInbox:openInbox,closeInbox:closeInbox,maybeRun
   <div id="csSheet" role="dialog" aria-label="Creator Space"></div>
   <div id="csToast" role="status" aria-live="polite"></div>
 </div>
-<script src="js/live-sports.js?v=1798829178"></script>
-<script src="js/agent.js?v=1798829178"></script>
+<script src="js/live-sports.js?v=1798829761"></script>
+<script src="js/agent.js?v=1798829761"></script>
 <script>
 /* ================= CREATOR SPACE (his idea, 2026-10-17) =================
    Creators-only room inside Shortz VS. Gate = founder email or a
@@ -15858,7 +15861,7 @@ function szRenderOnce(v) { if (szRendered[v]) return; try { renderView(v); szRen
    the open view, and liveSports paints its channel list hidden but starts its player only
    on entry (one-audio law). Live + Streaming entries re-mount fresh on tap (their design);
    the warm pre-pays the data and the DOM so that mount is a flip, not a build. */
-var szWarmQ = ['browse', 'games', 'profile', 'live', 'streaming'];
+var szWarmQ = ['browse', 'profile']; // live/streaming/games build on tap flip-first; warming them behind Home stole CPU/decoder from playing video
 function szGatesOpen() { return !!document.querySelector('#tutGate.open,.gate.open,#authGate.open'); }
 /* the warm YIELDS to his hand (his order 2026-10-24: a tap must never wait on
    background building). Every pointerdown stamps __szLastTouch; a warm step
@@ -15936,10 +15939,10 @@ function szGoEntry(entry) {
 }
 function szGoLive() {
   if (szLiveSub === 'streams') {
-    if (curView !== 'streaming') { try { renderView('streaming'); } catch (e) {} go('streaming'); }
+    if (curView !== 'streaming') { go('streaming'); if (!szRendered.streaming) requestAnimationFrame(function(){ szRenderOnce('streaming'); }); }
     return;
   }
-  if (curView !== 'live') { try { renderView('live'); } catch (e) {} go('live'); }
+  if (curView !== 'live') { go('live'); if (!szRendered.live) requestAnimationFrame(function(){ szRenderOnce('live'); }); }
   szApplyLiveSub();
 }
 function szApplyLiveSub() {
@@ -15972,11 +15975,8 @@ function szDoor(entry) {
     szSync(); return;
   }
   var i = szStack.indexOf(entry);
-  if (i >= 0 && szFront() === entry) {           // tap the front card's door: close it
-    szStack.pop();
-    szSync();
-    var f = szFront();
-    if (f) szGoEntry(f); else if (curView !== 'home') go('home');
+  if (i >= 0 && szFront() === entry) {           // re-tap = stay here, top, usable now (never bounce Home)
+    szGoEntry(entry); szTopScroll();
   } else if (i >= 0) {                            // in the stack: pull to front
     szStack.splice(i, 1); szStack.push(entry); szSync(); szGoEntry(entry); szTopScroll();
   } else {                                        // open it, on top
@@ -15994,11 +15994,10 @@ function szStripTo(entry) {
 }
 function szProfileTap() {
   window.__szDoorNavFresh = Date.now();
-  if (szProfileOpen) {
-    szProfileOpen = false;
-    szSync();
-    var f = szFront();
-    if (f) szGoEntry(f); else if (curView !== 'home') go('home');
+  if (szProfileOpen && curView === 'profile') {
+    szTopScroll(); szSync(); return; // re-tap Profile = stay Profile
+  } else if (szProfileOpen) {
+    szSync(); go('profile'); szTopScroll();
   } else {
     szProfileOpen = true;
     szSync();

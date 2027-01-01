@@ -635,7 +635,7 @@ function ssPickActive(){
   // learned. Posters carry the eye during the flight.
   ssPendingIdx=best;
   if(ssSettleT)clearTimeout(ssSettleT);
-  ssSettleT=setTimeout(()=>{ ssSettleT=null; if(ssPendingIdx>=0)ssActivate(ssPendingIdx); },240);
+  ssSettleT=setTimeout(()=>{ ssSettleT=null; if(ssPendingIdx>=0)ssActivate(ssPendingIdx); },60);
 }
 let ssPickWatch=0;
 function ssArmPick(){
@@ -750,6 +750,28 @@ function sstreamToggleSound(){
 function stopStreamFeed(){
   stopStreamPoll();
   ssCards.forEach(n=>{ ssUnloadFrame(n); const f=n.querySelector("[data-sframe]"); if(f)f.innerHTML=""; });
+}
+/* INSTANT NAV: tab switch pauses+ mutes warm player, never unloads it.
+   Return resumes same player immediately. */
+function ssPauseFeed(){
+  stopStreamPoll();
+  ssCards.forEach(n=>{
+    try{ if(n._ssPlayer){ n._ssPlayer.mute(); n._ssPlayer.pauseVideo(); } }catch(e){}
+    try{ n.querySelectorAll("video").forEach(v=>{ v.muted=true; v.pause(); }); }catch(e){}
+    try{ n.querySelectorAll("iframe").forEach(fr=>{ if(fr.contentWindow){ const pm=o=>{try{fr.contentWindow.postMessage(JSON.stringify(o),"*");}catch(e){}}; pm({event:"command",func:"pauseVideo",args:""}); pm({event:"command",func:"mute",args:""}); pm({method:"pause"}); } }); }catch(e){}
+  });
+}
+function ssResumeFeed(){
+  if(typeof curView!=="undefined"&&curView!=="streaming")return;
+  startStreamPoll();
+  const card=ssCards[ssActiveIdx];
+  if(card&&(card._ssPlayer||card.querySelector("video,iframe"))){
+    try{ if(card._ssPlayer){ card._ssPlayer.unMute(); card._ssPlayer.setVolume(100); card._ssPlayer.playVideo(); } }catch(e){}
+    try{ card.querySelectorAll("video").forEach(v=>{ v.muted=false; const pr=v.play(); if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(()=>{});}); }); }catch(e){}
+    try{ card.querySelectorAll("iframe").forEach(fr=>{ if(fr.contentWindow){ const pm=o=>{try{fr.contentWindow.postMessage(JSON.stringify(o),"*");}catch(e){}}; pm({event:"command",func:"unMute",args:""}); pm({event:"command",func:"playVideo",args:""}); pm({method:"play"}); } }); }catch(e){}
+    return;
+  }
+  ssActiveIdx=-1; ssPickActive();
 }
 async function mountStreamFeed(){
   /* feedfull is owned by go() per view (rupture repair 2026-10-25): this used

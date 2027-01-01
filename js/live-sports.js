@@ -252,6 +252,8 @@ function lsUnmute(){
     }catch(_){}
   }
 }
+function lsPause(){ try{ if(LS_PLAYER){LS_PLAYER.mute();LS_PLAYER.pauseVideo();} }catch(_){} const f=$("#lsFrame"); if(f&&f.contentWindow){try{f.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:""}),"*");f.contentWindow.postMessage(JSON.stringify({event:"command",func:"mute",args:""}),"*");}catch(_){}} lsStickInit(); }
+function lsResume(){ try{ if(LS_PLAYER){LS_PLAYER.unMute();LS_PLAYER.setVolume(100);LS_PLAYER.playVideo();return;} }catch(_){} const f=$("#lsFrame"); if(f&&f.src&&f.src!=="about:blank"&&f.contentWindow){try{f.contentWindow.postMessage(JSON.stringify({event:"command",func:"unMute",args:""}),"*");f.contentWindow.postMessage(JSON.stringify({event:"command",func:"playVideo",args:""}),"*");}catch(_){}} else if(typeof liveSports==="function"&&typeof curView!=="undefined"&&curView==="live"){ try{liveSports();}catch(_){} } }
 function lsStop(){
   LS_TOKEN++; LS_PLAYER=null;
   const f=$("#lsFrame");

@@ -173,6 +173,7 @@ function vfGuideResume(){
     if(pv&&pv._tid&&fr&&!fr.querySelector("iframe,video"))tgPreview(pv._tid);
   }catch(e){}
 }
+function vfPausePreviews(){ vfStopPreviews(); } // pause warm: timers/observer off, mounts kept for instant return
 function vfStopPreviews(){
   if(vfObs){ try{ vfObs.disconnect(); }catch(e){} vfObs=null; }
   vfActiveKey=null;
